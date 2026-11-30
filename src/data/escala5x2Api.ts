@@ -587,6 +587,7 @@ export interface ConferenciaPessoa {
   vaga: VagaEscala;
   semanas: { segunda: string; folgas: number; esperado: number; completa: boolean }[];
   maiorSequencia: number;
+  trechos: { inicio: string; fim: string; dias: number }[]; // trechos com mais de 6 dias seguidos
   domingosFolga: number;
   ok: boolean;
 }
@@ -617,18 +618,28 @@ export function conferirMes(mod: ModuloEscala, ano: number, mes: number, registr
       const esperado = semanaEm5x2(mod.config, seg) ? 2 : g && !g.folgaTodoDomingo && grupoFolgaDomingo(g, mod.config, dd[6]) ? 2 : 1;
       semanas.push({ segunda: seg, folgas, esperado, completa });
     }
+    // cada trecho com mais de 6 dias seguidos, com as datas (o aviso some quando aquele trecho é corrigido)
     let seq = 0;
     let maior = 0;
+    let comeco = inicio;
+    const trechos: { inicio: string; fim: string; dias: number }[] = [];
+    const fechaTrecho = (ate: string) => {
+      if (seq > 6 && ate >= inicio) trechos.push({ inicio: comeco, fim: ate, dias: seq });
+    };
     for (let d = somarDias(inicio, -7); d <= fim; d = somarDias(d, 1)) {
-      if (reg.has(d) || fechado.has(d)) seq = 0;
-      else {
+      if (reg.has(d) || fechado.has(d)) {
+        fechaTrecho(somarDias(d, -1));
+        seq = 0;
+      } else {
+        if (seq === 0) comeco = d;
         seq += 1;
         if (d >= inicio) maior = Math.max(maior, seq);
       }
     }
+    fechaTrecho(fim);
     const domingosFolga = dias.filter((d) => diaSemana(d) === 0 && reg.get(d) === 'folga').length;
-    const ok = maior <= 6 && semanas.every((s) => !s.completa || s.folgas >= s.esperado);
-    out.push({ vaga: v, semanas, maiorSequencia: maior, domingosFolga, ok });
+    const ok = !trechos.length && semanas.every((s) => !s.completa || s.folgas >= s.esperado);
+    out.push({ vaga: v, semanas, maiorSequencia: maior, trechos, domingosFolga, ok });
   }
   return out;
 }
