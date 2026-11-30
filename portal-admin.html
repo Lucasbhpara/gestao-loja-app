@@ -12233,12 +12233,15 @@ function e5Conferir() {
   const problemas = [];
   e.vagas.filter((v) => v.colaborador_loja_id).forEach((v) => {
     const r = reg[String(v.colaborador_loja_id)] || {};
-    let seq = 0, maior = 0;
-    for (let d = e5Soma(ini, -7); d <= fim; d = e5Soma(d, 1)) {
-      if (r[d] || fechado.has(d)) seq = 0; else { seq++; if (d >= ini) maior = Math.max(maior, seq); }
-    }
+    // cada trecho com mais de 6 dias seguidos aparece com as datas, para o aviso sumir
+    // assim que aquele trecho for corrigido (antes mostrava só o maior trecho)
     const msgs = [];
-    if (maior > 6) msgs.push(maior + ' dias seguidos de trabalho');
+    let seq = 0, comeco = null;
+    const fecha = (ate) => { if (seq > 6 && ate >= ini) msgs.push(seq + ' dias seguidos de trabalho (' + e5Ddmm(comeco) + ' a ' + e5Ddmm(ate) + ')'); };
+    for (let d = e5Soma(ini, -7); d <= fim; d = e5Soma(d, 1)) {
+      if (r[d] || fechado.has(d)) { fecha(e5Soma(d, -1)); seq = 0; } else { if (!seq) comeco = d; seq++; }
+    }
+    fecha(fim);
     const g = e.grupos.find((x) => x.id === v.grupo_id);
     // semana de segunda a domingo
     for (let seg = e5Segunda(ini); seg <= fim; seg = e5Soma(seg, 7)) {
@@ -13747,14 +13750,17 @@ function e5AbrirOpcao(id) {
     return '<tr><td colspan="' + (dias.length + 1) + '" class="e5-grupo" style="background:' + e5Escuro(g.cor_forte) + ';color:#fff;text-align:left;padding:5px 8px;font-weight:700">Grupo ' + rupEsc(g.letra) + '</td></tr>' + vs.map((v) => {
       const id = String(v.colaborador_loja_id), fs = new Set(c.folgas[id] || []), regs = e.opRegs[id] || {};
       // conferência: dias seguidos (com a semana antes e depois da escala real) e folgas coladas
-      let seq = 0, maior = 0;
+      let seq = 0, comeco = null;
+      const trechos = [];
+      const fechaT = (ate) => { if (seq > 6) trechos.push(seq + ' dias seguidos de trabalho (' + e5Ddmm(comeco) + ' a ' + e5Ddmm(ate) + ')'); };
       for (let d = e5Soma(c.inicio, -7); d <= e5Soma(c.fim, 7); d = e5Soma(d, 1)) {
         const dentro = d >= c.inicio && d <= c.fim;
         const off = fechado.has(d) || (dentro ? fs.has(d) || (regs[d] && regs[d] !== 'folga') : !!regs[d]);
-        if (off) seq = 0; else { seq++; maior = Math.max(maior, seq); }
+        if (off) { fechaT(e5Soma(d, -1)); seq = 0; } else { if (!seq) comeco = d; seq++; }
       }
+      fechaT(e5Soma(c.fim, 7));
       const nome = e5Curto(e5Nome(id) || v.nome_planilha || '?');
-      if (maior > 6) avisos.push(nome + ': ' + maior + ' dias seguidos de trabalho');
+      trechos.forEach((t) => avisos.push(nome + ': ' + t));
       const n = dias.filter((d) => fs.has(d)).length;
       const cel = dias.map((d) => {
         if (fechado.has(d)) return '<td class="e5-cel" style="background:#D9D9D9"></td>';

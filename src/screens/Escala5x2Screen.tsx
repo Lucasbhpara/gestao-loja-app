@@ -532,7 +532,7 @@ export default function Escala5x2Screen({ onVoltar }: { onVoltar: () => void }) 
             problemas.map((c) => (
               <Text key={c.vaga.id} style={[styles.cardTexto, { color: PERIGO }]}>
                 {c.vaga.codigo} · {nomeCurto(nomeDe.get(c.vaga.colaboradorLojaId as string) ?? '')}:{' '}
-                {c.maiorSequencia > 6 ? `${c.maiorSequencia} dias seguidos` : ''}
+                {c.trechos.map((t) => ` ${t.dias} dias seguidos (${ddmm(t.inicio)} a ${ddmm(t.fim)})`).join(',')}
                 {c.semanas
                   .filter((s) => s.completa && s.folgas < s.esperado)
                   .map((s) => ` semana de ${ddmm(s.segunda)} com ${s.folgas} folga(s)`)
