@@ -65,7 +65,8 @@ function corEscura(hex: string): string {
   return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
 
-export default function Escala5x2Screen({ onVoltar }: { onVoltar: () => void }) {
+// somenteVer: a Frente de Caixa só consulta e imprime — não gera, não mexe em vaga nem em feriado.
+export default function Escala5x2Screen({ onVoltar, somenteVer = false }: { onVoltar: () => void; somenteVer?: boolean }) {
   const { usuarioAtual } = useAuth();
   const autor = usuarioAtual?.nome ?? 'Gerência';
   const agora = new Date();
@@ -447,7 +448,9 @@ export default function Escala5x2Screen({ onVoltar }: { onVoltar: () => void }) 
               ? problemas.length
                 ? `${problemas.length} pessoa(s) para revisar na conferência.`
                 : 'Conferência: tudo OK (folgas por semana e no máximo 6 dias seguidos).'
-              : 'Gere o mês para gravar as folgas de cada grupo. Faltas, atestados e férias não são apagados.'}
+              : somenteVer
+                ? 'A gerência ainda não gerou a escala deste mês.'
+                : 'Gere o mês para gravar as folgas de cada grupo. Faltas, atestados e férias não são apagados.'}
           </Text>
           {diasSemEncarregada.length ? (
             <Text style={[styles.cardTexto, { color: PERIGO }]}>Sem encarregada em algum turno: {diasSemEncarregada.map(ddmm).join(', ')}</Text>
@@ -455,19 +458,23 @@ export default function Escala5x2Screen({ onVoltar }: { onVoltar: () => void }) 
         </View>
 
         <View style={styles.linhaBotoes}>
+          {!somenteVer && (
           <TouchableOpacity style={[styles.btnPri, { flex: 1 }]} onPress={gerar} disabled={trabalhando}>
             <Feather name="refresh-cw" size={16} color={colors.white} />
             <Text style={styles.btnPriTexto}>{trabalhando ? 'Aguarde…' : gerado ? 'Gerar de novo' : 'Gerar escala do mês'}</Text>
           </TouchableOpacity>
+          )}
           <TouchableOpacity style={[styles.btnSec, { flex: 1 }]} onPress={imprimir}>
             <Feather name="printer" size={16} color={colors.navy700} />
             <Text style={styles.btnSecTexto}>Imprimir</Text>
           </TouchableOpacity>
         </View>
+        {!somenteVer && (
         <TouchableOpacity style={styles.btnSec} onPress={() => setNovoAberto(true)}>
           <Feather name="user-plus" size={16} color={colors.navy700} />
           <Text style={styles.btnSecTexto}>Colaborador novo</Text>
         </TouchableOpacity>
+        )}
 
         {/* Grade do mês */}
         <ScrollView horizontal showsHorizontalScrollIndicator>
@@ -493,7 +500,7 @@ export default function Escala5x2Screen({ onVoltar }: { onVoltar: () => void }) 
                   {vagas.map((v) => {
                     const id = v.colaboradorLojaId;
                     return (
-                      <TouchableOpacity key={v.id} style={styles.linhaGrade} onPress={() => abrirVaga(v)}>
+                      <TouchableOpacity key={v.id} style={styles.linhaGrade} onPress={() => abrirVaga(v)} disabled={somenteVer}>
                         <View style={[styles.celNome, { width: LARG_NOME, backgroundColor: g.cor }]}>
                           <Text style={styles.celNomeTexto} numberOfLines={1}>
                             {v.codigo} · {v.turno} · {id ? nomeCurto(nomeDe.get(id) ?? v.nomePlanilha ?? '?') : 'vaga aberta'}{id && !v.conta ? ' · não conta' : ''}
@@ -555,14 +562,17 @@ export default function Escala5x2Screen({ onVoltar }: { onVoltar: () => void }) 
                   {ddmm(f.data)} · {f.tipo === 'fechada' ? 'loja fechada' : f.tipo === 'aberta' ? 'feriado, loja aberta' : 'pico (evitar folga)'}
                   {f.descricao ? ` · ${f.descricao}` : ''}
                 </Text>
+                {!somenteVer && (
                 <TouchableOpacity onPress={() => apagarFeriado(f.data)} accessibilityLabel="Remover">
                   <Feather name="trash-2" size={18} color={colors.gray600} />
                 </TouchableOpacity>
+                )}
               </View>
             ))
           ) : (
             <Text style={styles.cardTexto}>Nenhum neste mês.</Text>
           )}
+          {!somenteVer && (
           <TouchableOpacity
             style={[styles.btnSec, { marginTop: 8 }]}
             onPress={() => {
@@ -573,6 +583,7 @@ export default function Escala5x2Screen({ onVoltar }: { onVoltar: () => void }) 
             <Feather name="plus" size={16} color={colors.navy700} />
             <Text style={styles.btnSecTexto}>Adicionar feriado ou data de pico</Text>
           </TouchableOpacity>
+          )}
         </View>
 
         <View style={styles.card}>
