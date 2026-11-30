@@ -585,6 +585,23 @@ export default function HomeColaboradorScreen() {
     },
   ];
 
+  // Frente de Caixa: só o que a encarregada usa no dia a dia (pedido do Lucas
+  // em 30/11): Mapa dos PDVs, Mural de Avisos, De olho na validade e o atalho
+  // Colaboradores (lá em cima).
+  const gruposFrenteCaixa: Grupo[] = [
+    {
+      id: 'rotina', nome: 'Rotina da Loja', desc: 'Caixas do dia e avisos', icone: 'check-circle', cor: '#2F7BFF', fundo: '#E3EDFF',
+      ferramentas: [
+        ...f('Mapa dos PDVs', 'Quem fica em cada caixa no dia', 'monitor', 'mapaPdv'),
+        ...f('Mural de Avisos', 'Comunicados para a equipe', 'bell', 'avisos'),
+      ],
+    },
+    {
+      id: 'estoque', nome: 'Validade', desc: 'Cliente achou produto vencido', icone: 'eye', cor: '#0B7F8E', fundo: '#DDF2F4',
+      ferramentas: f('De olho na validade', 'Cliente achou produto vencido', 'eye', 'olhoValidade'),
+    },
+  ];
+
   function abrirFerramenta(t: TelaFerramenta) {
     const mapa: Partial<Record<TelaFerramenta, typeof tela>> = {
       rupturaTratativas: 'rupturaTratativas',
@@ -626,10 +643,10 @@ export default function HomeColaboradorScreen() {
         onSair={confirmarSaida}
         testando={false}
         liberado
-        grupos={gruposColaborador}
+        grupos={ehFrenteCaixa ? gruposFrenteCaixa : gruposColaborador}
         selo={`Setor: ${nomeSetor}`}
         mostrarSeloDados={false}
-        mostrarColaboradores={!somenteValidade && pode('escalaFaltas')}
+        mostrarColaboradores={ehFrenteCaixa || (!somenteValidade && pode('escalaFaltas'))}
         conteudoExtra={
           <View style={{ gap: 14 }}>
             {blocoAvisos(true)}
