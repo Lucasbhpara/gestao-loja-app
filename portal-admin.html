@@ -12576,19 +12576,35 @@ function e5AbrirVaga(vagaId) {
   const v = e.vagas.find((x) => x.id === vagaId);
   if (!v) return;
   const g = e.grupos.find((x) => x.id === v.grupo_id);
+  const opGrupos = (grupos, vagas, selId) => grupos.map((x) => '<option value="' + x.id + '"' + (x.id === selId ? ' selected' : '') + '>Grupo ' + rupEsc(x.letra) + ' · ' + e5RegraGrupo(x) +
+    ' · ' + vagas.filter((y) => y.grupo_id === x.id && y.colaborador_loja_id && y.conta !== false).length + ' pessoa(s)</option>').join('');
   abrirModal('Vaga ' + rupEsc(v.codigo) + ' · grupo ' + rupEsc(g.letra),
+    '<div class="pq-card" style="margin:0 0 12px;padding:10px 12px;background:#F4FAF6;border-color:#B9DFC9">' +
+      '<div style="font-weight:700;margin-bottom:6px">Posso contar com este colaborador?</div>' +
+      '<label style="margin-right:18px;font-size:14px"><input type="radio" name="e5-conta" value="1"' + (v.conta !== false ? ' checked' : '') + '> Sim, entra nas contas</label>' +
+      '<label style="font-size:14px"><input type="radio" name="e5-conta" value="0"' + (v.conta === false ? ' checked' : '') + '> Não, só aparece na escala</label>' +
+      '<div style="font-size:12px;color:var(--text-muted);margin-top:4px">"Não" tira a pessoa dos totais, dos horários do dia, das opções, do peso na geração e da distribuição de PDV. Para um período curto (atestado, férias) use os lançamentos do dia.</div>' +
+    '</div>' +
     '<p style="font-size:13px;color:var(--text-muted);margin-top:0;">Trocar a pessoa grava as folgas do grupo para quem entra a partir da data escolhida e apaga as de quem sai. Deixar "(vaga aberta)" libera a vaga: o grupo passa a mostrar "-1".</p>' +
+    '<label class="campo-label">Setor (para mudar a pessoa de setor)</label><select class="campo-input" id="e5-setor">' +
+      e.configs.map((c) => '<option value="' + c.setor + '"' + (c.setor === e.setor ? ' selected' : '') + '>' + rupEsc(c.nome || c.setor) + '</option>').join('') + '</select>' +
     '<label class="campo-label">Grupo (as folgas do grupo novo começam na segunda-feira a partir da data "A partir de")</label><select class="campo-input" id="e5-grupo">' +
-      e.grupos.map((x) => '<option value="' + x.id + '"' + (x.id === g.id ? ' selected' : '') + '>Grupo ' + rupEsc(x.letra) + ' · ' + e5RegraGrupo(x) +
-        ' · ' + e.vagas.filter((y) => y.grupo_id === x.id && y.colaborador_loja_id).length + ' pessoa(s)</option>').join('') + '</select>' +
-    e5CamposVaga(v) +
-    '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13.5px;"><input type="checkbox" id="e5-conta"' + (v.conta !== false ? ' checked' : '') + '> Entra nas contas (totais, horários, opções e peso na geração)</label>' +
-    '<div style="font-size:12px;color:var(--text-muted)">Desmarque para quem aparece na escala mas não deve contar (ex.: vai sair, está afastada sem lançamento). O nome continua na escala.</div>',
+      opGrupos(e.grupos, e.vagas, g.id) + '</select>' +
+    '<div id="e5-setor-aviso" style="display:none;font-size:12.5px;margin:-4px 0 8px;padding:8px 10px;border-radius:8px;background:#FFF7EA;border:1px solid #E9C88F"></div>' +
+    e5CamposVaga(v),
     'Salvar', async () => {
       const c = e5LerCampos();
-      const conta = document.getElementById('e5-conta').checked;
-      const novoGrupo = e.grupos.find((x) => x.id === document.getElementById('e5-grupo').value) || g;
+      const conta = (document.querySelector('input[name="e5-conta"]:checked') || {}).value !== '0';
+      const setorNovo = document.getElementById('e5-setor').value;
+      const grupoSel = document.getElementById('e5-grupo').value;
       try {
+        if (setorNovo !== e.setor) {
+          if (!v.colaborador_loja_id) { mostrarToast('A vaga está aberta: não há ninguém para mudar de setor.', 'erro'); return; }
+          const abertaAntiga = document.getElementById('e5-deixar-aberta') ? document.getElementById('e5-deixar-aberta').checked : true;
+          const msg = await e5MudarSetor(v, setorNovo, grupoSel, c, conta, abertaAntiga);
+          fecharModal(); mostrarToast(msg); await e5Atualizar(); return;
+        }
+        const novoGrupo = e.grupos.find((x) => x.id === grupoSel) || g;
         if (!c.colab && v.colaborador_loja_id) await e5Liberar(v, c.desde);
         else if (c.colab && String(c.colab) !== String(v.colaborador_loja_id)) {
           if (v.colaborador_loja_id) await e5Liberar(v, c.desde);
@@ -12601,6 +12617,78 @@ function e5AbrirVaga(vagaId) {
         fecharModal(); mostrarToast(msg); await e5Atualizar();
       } catch (err) { mostrarToast('Não consegui salvar: ' + err.message, 'erro'); }
     });
+  // ao trocar o setor, lista os grupos do setor escolhido
+  document.getElementById('e5-setor').addEventListener('change', async (ev) => {
+    const st = ev.target.value, sel = document.getElementById('e5-grupo'), av = document.getElementById('e5-setor-aviso');
+    if (st === e.setor) { sel.innerHTML = opGrupos(e.grupos, e.vagas, g.id); av.style.display = 'none'; return; }
+    sel.innerHTML = '<option>Carregando…</option>';
+    try {
+      const gs = await sb.from('escala_grupos').select('*').eq('setor', st).order('letra');
+      if (gs.error) throw gs.error;
+      const ids = (gs.data || []).map((x) => x.id);
+      const vs = ids.length ? await sb.from('escala_vagas').select('grupo_id,colaborador_loja_id,conta').in('grupo_id', ids) : { data: [] };
+      if (vs.error) throw vs.error;
+      if (!ids.length) { sel.innerHTML = '<option value="">Este setor não tem grupos</option>'; return; }
+      sel.innerHTML = opGrupos(gs.data, vs.data || [], null);
+      const nomeSetor = (e.configs.find((x) => x.setor === st) || {}).nome || st;
+      av.innerHTML = '<b>Mudança de setor:</b> a partir da segunda-feira da data "A partir de", a pessoa sai desta escala e passa para <b>' + rupEsc(nomeSetor) + '</b>, com as folgas do grupo escolhido. Faltas, atestados e férias já lançados continuam.' +
+        '<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="e5-deixar-aberta" checked> Deixar a vaga ' + rupEsc(v.codigo) + ' aberta aqui (para alguém entrar no lugar). Desmarcado, a vaga é apagada.</label>';
+      av.style.display = 'block';
+      const fn = document.getElementById('e5-funcao');
+      if (st !== 'frente-caixa' && fn && (fn.value === 'operadora' || fn.value === 'embaladora')) fn.value = 'colaborador';
+      if (st === 'frente-caixa' && fn && fn.value === 'colaborador') fn.value = 'operadora';
+    } catch (err) { sel.innerHTML = ''; mostrarToast('Não consegui carregar os grupos: ' + err.message, 'erro'); }
+  });
+}
+// Leva a pessoa da vaga `v` para um grupo de outro setor. A partir da segunda-feira de
+// `c.desde`, apaga as folgas do setor antigo, cria a vaga no grupo novo e grava as folgas
+// do grupo novo até o último mês gerado do setor novo.
+async function e5MudarSetor(v, setorNovo, grupoId, c, conta, deixarAberta) {
+  const e = estado.e5;
+  const colabId = String(v.colaborador_loja_id);
+  const [cfg, gs, ms] = await Promise.all([
+    sb.from('escala_config').select('*').eq('setor', setorNovo).maybeSingle(),
+    sb.from('escala_grupos').select('*').eq('setor', setorNovo).order('letra'),
+    sb.from('escala_meses').select('mes').eq('setor', setorNovo),
+  ]);
+  [cfg, gs, ms].forEach((r) => { if (r.error) throw r.error; });
+  const grupos = gs.data || [];
+  const gNovo = grupos.find((x) => x.id === grupoId);
+  if (!gNovo) throw new Error('escolha o grupo do setor novo');
+  const ids = grupos.map((x) => x.id);
+  const vs = await sb.from('escala_vagas').select('*').in('grupo_id', ids);
+  if (vs.error) throw vs.error;
+  const vagas = vs.data || [];
+  // começa numa segunda-feira (a semana em andamento fica como está)
+  const desde = e5Dow(c.desde) === 1 ? c.desde : e5Soma(e5Segunda(c.desde), 7);
+  // 1) sai do setor antigo: apaga as folgas (X e F) daqui pra frente
+  let r = await sb.from('escala_folgas').delete().eq('colaborador_loja_id', colabId).in('tipo', ['folga', 'folga_feriado']).gte('data', desde);
+  if (r.error) throw r.error;
+  // 2) vaga antiga: fica aberta ou é apagada
+  r = deixarAberta ? await sb.from('escala_vagas').update({ colaborador_loja_id: null, desde: null }).eq('id', v.id)
+                   : await sb.from('escala_vagas').delete().eq('id', v.id);
+  if (r.error) throw r.error;
+  // 3) vaga nova no grupo do setor novo
+  const nums = vagas.filter((x) => x.grupo_id === gNovo.id).map((x) => Number(String(x.codigo).replace(/\D/g, '')) || 0);
+  const codigo = gNovo.letra + (Math.max(0, ...nums) + 1);
+  let funcao = c.funcao;
+  if (setorNovo !== 'frente-caixa' && (funcao === 'operadora' || funcao === 'embaladora')) funcao = 'colaborador';
+  r = await sb.from('escala_vagas').insert({ grupo_id: gNovo.id, codigo, turno: c.turno, funcao, secao: c.secao, colaborador_loja_id: colabId, desde, conta,
+    ordem: vagas.filter((x) => x.grupo_id === gNovo.id).length + 1 });
+  if (r.error) throw r.error;
+  // 4) folgas do grupo novo até o último mês gerado do setor novo
+  const gerados = (ms.data || []).map((x) => x.mes).sort();
+  const nomeSetor = (cfg.data && cfg.data.nome) || setorNovo;
+  if (!gerados.length) return 'Foi para ' + nomeSetor + ' (vaga ' + codigo + '). As folgas entram quando o mês for gerado lá.';
+  const ult = gerados[gerados.length - 1];
+  const fim = e5DiasMes(Number(ult.slice(0, 4)), Number(ult.slice(5, 7))).slice(-1)[0];
+  if (desde > fim) return 'Foi para ' + nomeSetor + ' (vaga ' + codigo + '). As folgas entram quando o próximo mês for gerado lá.';
+  const gf = await sb.from('escala_grupo_folgas').select('data').eq('grupo_id', gNovo.id).gte('data', desde).lte('data', fim);
+  if (gf.error) throw gf.error;
+  let folgas = (gf.data || []).map((x) => x.data);
+  if (!folgas.length && cfg.data) folgas = e5FolgasSetorPeriodo(grupos, cfg.data, desde, fim, e.feriados, e5Pesos(vagas.concat([{ grupo_id: gNovo.id, colaborador_loja_id: colabId, conta }]))).get(gNovo.id) || [];
+  await e5GravarFolgas(colabId, folgas, e.feriados.filter((f) => f.tipo === 'fechada'), desde, fim);
+  return 'Foi para ' + nomeSetor + ', grupo ' + gNovo.letra + ' (vaga ' + codigo + '), a partir de ' + e5Ddmm(desde) + '.';
 }
 // Muda a vaga (e quem está nela) de grupo: ganha código novo no grupo de destino e,
 // a partir de `desde`, as folgas da pessoa passam a ser as do grupo novo.
