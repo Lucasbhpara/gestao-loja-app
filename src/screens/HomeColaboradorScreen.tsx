@@ -34,6 +34,7 @@ import PontasExtrasScreen from './PontasExtrasScreen';
 import JornalOfertasScreen from './JornalOfertasScreen';
 import ChecklistScreen from './ChecklistScreen';
 import ColaboradoresScreen from './ColaboradoresScreen';
+import Escala5x2Screen from './Escala5x2Screen';
 import PrecificacaoScreen from './PrecificacaoScreen';
 import EscalaFaltaAtestadoScreen from './EscalaFaltaAtestadoScreen';
 import MapaPdvScreen from './MapaPdvScreen';
@@ -79,6 +80,7 @@ export default function HomeColaboradorScreen() {
     | 'precificacao'
     | 'rupturaTratativas'
     | 'escalaFaltas'
+    | 'escala5x2'
     | 'usoConsumo'
     | 'ofertas'
     | 'chegadas'
@@ -281,6 +283,10 @@ export default function HomeColaboradorScreen() {
   }
   if (tela === 'escalaFaltas') {
     return <EscalaFaltaAtestadoScreen onVoltar={() => setTela('home')} />;
+  }
+  // Escala mensal (5x2) da Frente de Caixa: só consulta e impressão.
+  if (tela === 'escala5x2' && ehFrenteCaixa) {
+    return <Escala5x2Screen onVoltar={() => setTela('home')} somenteVer />;
   }
   // Mapa dos PDVs: só para quem é da Frente de Caixa (encarregadas).
   if (tela === 'mapaPdv' && ehFrenteCaixa) {
@@ -593,6 +599,7 @@ export default function HomeColaboradorScreen() {
       id: 'rotina', nome: 'Rotina da Loja', desc: 'Caixas do dia e avisos', icone: 'check-circle', cor: '#2F7BFF', fundo: '#E3EDFF',
       ferramentas: [
         ...f('Mapa dos PDVs', 'Quem fica em cada caixa no dia', 'monitor', 'mapaPdv'),
+        ...f('Escala mensal', 'Folgas do mês da Frente de Caixa', 'calendar', 'escala5x2'),
         ...f('Mural de Avisos', 'Comunicados para a equipe', 'bell', 'avisos'),
       ],
     },
@@ -623,6 +630,7 @@ export default function HomeColaboradorScreen() {
       sobre: 'sobre',
       inventario: 'inventario',
       mapaPdv: 'mapaPdv',
+      escala5x2: 'escala5x2',
     };
     const destino = mapa[t];
     if (destino) setTela(destino);
