@@ -12067,7 +12067,8 @@ function e5FolgaDomingo(g, cfg, domingo) {
 }
 function e5Segunda(s) { const w = e5Dow(s); return e5Soma(s, w === 0 ? -6 : 1 - w); }
 // antes de inicio_5x2 a escala é 6x1; sem inicio_5x2 (outras lojas), sempre 5x2
-function e5Em5x2(cfg, seg) { return !cfg.inicio_5x2 || seg >= e5Segunda(cfg.inicio_5x2); }
+// semanas_6x1: semanas que ficam em 6x1 mesmo depois do início do 5x2 (ex.: fim de ano do acordo de 42h)
+function e5Em5x2(cfg, seg) { if ((cfg.semanas_6x1 || []).includes(seg)) return false; return !cfg.inicio_5x2 || seg >= e5Segunda(cfg.inicio_5x2); }
 //   6x1 · semana que folga domingo → dia_2 + domingo · semana que trabalha domingo → dia_2
 //   5x2 · semana que folga domingo → dia_2 + domingo · semana que trabalha domingo → dia_1 + dia_2
 function e5BaseSemana(g, cfg, seg) {
@@ -12368,7 +12369,7 @@ function e5Render() {
       (conf.problemas.length ? '<ul class="e5-lista">' + conf.problemas.map((p) => '<li><b>' + rupEsc(p.v.codigo) + ' · ' + rupEsc(e5Curto(e5Nome(p.v.colaborador_loja_id))) + '</b>: ' + p.msgs.join('; ') + '</li>').join('') + '</ul>' : '') +
       (conf.conflitos.length ? '<div style="margin-top:6px;"><b>Mesma seção de folga no mesmo dia:</b> ' + conf.conflitos.map(rupEsc).join(' · ') + '</div>' : '') +
       (conf.semEnc.length ? '<div style="margin-top:6px;color:var(--red);"><b>Sem encarregada:</b> ' + conf.semEnc.join(', ') + '</div>' : '') +
-      '<div style="margin-top:6px;font-size:12.5px;color:var(--text-muted);">Regras: 6x1 → pelo menos 1 folga por semana; 5x2 (a partir de ' + (e.cfg.inicio_5x2 ? e5Ddmm(e.cfg.inicio_5x2) : '—') + ') → 2 folgas; feriado com loja fechada não conta; no máximo 6 dias seguidos.' +
+      '<div style="margin-top:6px;font-size:12.5px;color:var(--text-muted);">Regras: 6x1 → pelo menos 1 folga por semana; 5x2 (a partir de ' + (e.cfg.inicio_5x2 ? e5Ddmm(e.cfg.inicio_5x2) : '—') + ((e.cfg.semanas_6x1 || []).length ? ', menos as semanas de ' + e.cfg.semanas_6x1.map(e5Ddmm).join(' e ') + ', que são 6x1' : '') + ') → 2 folgas; feriado com loja fechada não conta; no máximo 6 dias seguidos.' +
       (E5_HOR[e.setor] ? ' Horários: ' + E5_HOR[e.setor] + '.' : '') + '</div>' +
     '</div>' +
     (e.grupos.length ? '<div class="tabela-wrap"><table class="e5-tab"><thead><tr><th class="e5-nome" style="cursor:default">Vaga · nome</th>' + cab + '</tr>' + totais + '</thead><tbody>' + linhasGrupos + totais + '</tbody></table></div>'
