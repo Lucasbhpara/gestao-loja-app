@@ -30,6 +30,7 @@ export interface ConfigEscala {
   setor: string;
   domingoRef: string; // 'AAAA-MM-DD'
   inicio5x2: string | null;
+  semanas6x1: string[]; // segundas de semanas que ficam em 6x1 mesmo depois do inicio5x2
   limiteAlmoco: number;
 }
 
@@ -175,6 +176,7 @@ export async function carregarModulo(setor = SETOR_CAIXA): Promise<ModuloEscala>
       setor,
       domingoRef: cfg.data.domingo_ref,
       inicio5x2: cfg.data.inicio_5x2,
+      semanas6x1: cfg.data.semanas_6x1 ?? [],
       limiteAlmoco: cfg.data.limite_almoco_dividido ?? 6,
     },
     grupos,
@@ -246,6 +248,7 @@ export function regraDoGrupo(g: GrupoEscala): string {
 }
 
 export function semanaEm5x2(cfg: ConfigEscala, segunda: string): boolean {
+  if ((cfg.semanas6x1 ?? []).includes(segunda)) return false;
   return !cfg.inicio5x2 || segunda >= segundaDaSemana(cfg.inicio5x2);
 }
 
