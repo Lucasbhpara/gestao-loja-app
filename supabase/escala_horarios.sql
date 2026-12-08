@@ -75,3 +75,7 @@ on conflict do nothing;
 -- Vaga que aparece na escala mas fica fora de todas as contas (totais, horários,
 -- opções, peso na geração e distribuição de PDV). Aplicado em 25/11/2026.
 alter table escala_vagas add column if not exists conta boolean not null default true;
+
+-- Acordo de 42h (dez/2026): 5x2 a partir de 14/12, mas as semanas de 21/12 e 28/12
+-- ficam em 6x1 (a folga a mais vai para janeiro). Aplicado em 08/12/2026.
+alter table escala_config add column if not exists semanas_6x1 date[] not null default '{}';
