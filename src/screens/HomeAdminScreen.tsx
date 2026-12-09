@@ -33,6 +33,7 @@ import RupturaTratativasScreen from './RupturaTratativasScreen';
 import ColaboradoresScreen from './ColaboradoresScreen';
 import EscalaFaltaAtestadoScreen from './EscalaFaltaAtestadoScreen';
 import Escala5x2Screen from './Escala5x2Screen';
+import EscalaSetorScreen, { TODOS_SETORES } from './EscalaSetorScreen';
 import MapaPdvScreen from './MapaPdvScreen';
 import PrecificacaoScreen from './PrecificacaoScreen';
 import UsoConsumoScreen from './UsoConsumoScreen';
@@ -111,6 +112,7 @@ export default function HomeAdminScreen() {
     | 'ruptura'
     | 'rupturaTratativas'
     | 'escala5x2'
+    | 'escalaSetores'
     | 'mapaPdv'
   >('home');
 
@@ -347,6 +349,9 @@ export default function HomeAdminScreen() {
   }
   if (tela === 'escalaFaltas') {
     return <EscalaFaltaAtestadoScreen onVoltar={() => setTela('home')} />;
+  }
+  if (tela === 'escalaSetores') {
+    return <EscalaSetorScreen onVoltar={() => setTela('home')} setores={TODOS_SETORES} />;
   }
   if (tela === 'escala5x2') {
     return <Escala5x2Screen onVoltar={() => setTela('home')} />;

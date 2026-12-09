@@ -34,7 +34,7 @@ import PontasExtrasScreen from './PontasExtrasScreen';
 import JornalOfertasScreen from './JornalOfertasScreen';
 import ChecklistScreen from './ChecklistScreen';
 import ColaboradoresScreen from './ColaboradoresScreen';
-import Escala5x2Screen from './Escala5x2Screen';
+import EscalaSetorScreen, { escalasDoLogin } from './EscalaSetorScreen';
 import PrecificacaoScreen from './PrecificacaoScreen';
 import EscalaFaltaAtestadoScreen from './EscalaFaltaAtestadoScreen';
 import MapaPdvScreen from './MapaPdvScreen';
@@ -217,6 +217,8 @@ export default function HomeColaboradorScreen() {
   const somenteValidade = usuarioAtual.setor === 'promotores';
   const ehFlv = usuarioAtual.setor === 'flv';
   const ehFrenteCaixa = usuarioAtual.setor === 'frente-caixa';
+  // Escala de folgas que essa pessoa enxerga (a do setor dela), só consulta.
+  const escalasDoSetor = escalasDoLogin(usuarioAtual.setor);
   // Conferência também é usada pelo CPD (ex.: "Conferência Jornal", pra
   // checar os produtos do tabloide de ofertas) e pelo Açougue (conferência
   // de NF de carnes/cortes) — não só pelo FLV.
@@ -285,8 +287,8 @@ export default function HomeColaboradorScreen() {
     return <EscalaFaltaAtestadoScreen onVoltar={() => setTela('home')} />;
   }
   // Escala mensal (5x2) da Frente de Caixa: só consulta e impressão.
-  if (tela === 'escala5x2' && ehFrenteCaixa) {
-    return <Escala5x2Screen onVoltar={() => setTela('home')} somenteVer />;
+  if (tela === 'escala5x2' && escalasDoSetor.length) {
+    return <EscalaSetorScreen onVoltar={() => setTela('home')} setores={escalasDoSetor} />;
   }
   // Mapa dos PDVs: só para quem é da Frente de Caixa (encarregadas).
   if (tela === 'mapaPdv' && ehFrenteCaixa) {
@@ -559,6 +561,7 @@ export default function HomeColaboradorScreen() {
           ...f('Abrir ocorrência', 'Registros do dia a dia da loja', 'alert-triangle', 'ocorrencias', 'ocorrencia'),
         ]),
         ...(ehFrenteCaixa ? f('Mapa dos PDVs', 'Quem fica em cada caixa no dia', 'monitor', 'mapaPdv') : []),
+        ...(!somenteValidade && escalasDoSetor.length ? f('Escala de folgas', 'Quem trabalha e quem folga no seu setor', 'calendar', 'escala5x2') : []),
       ],
     },
     {
@@ -599,7 +602,7 @@ export default function HomeColaboradorScreen() {
       id: 'rotina', nome: 'Rotina da Loja', desc: 'Caixas do dia e avisos', icone: 'check-circle', cor: '#2F7BFF', fundo: '#E3EDFF',
       ferramentas: [
         ...f('Mapa dos PDVs', 'Quem fica em cada caixa no dia', 'monitor', 'mapaPdv'),
-        ...f('Escala mensal', 'Folgas do mês da Frente de Caixa', 'calendar', 'escala5x2'),
+        ...f('Escala de folgas', 'Quem trabalha e quem folga, por dia, semana ou pessoa', 'calendar', 'escala5x2'),
         ...f('Mural de Avisos', 'Comunicados para a equipe', 'bell', 'avisos'),
       ],
     },

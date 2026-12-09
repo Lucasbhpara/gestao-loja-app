@@ -11,6 +11,7 @@ import ValidadeScreen from './ValidadeScreen';
 import SobreScreen from './SobreScreen';
 import BuscaProdutoScreen from './BuscaProdutoScreen';
 import ContagemFocoScreen from './ContagemFocoScreen';
+import EscalaSetorScreen, { TODOS_SETORES } from './EscalaSetorScreen';
 import { Validade, buscarTodasValidades } from '../data/validadeApi';
 import { diasRestantes } from '../lib/validadeUtils';
 
@@ -26,6 +27,7 @@ const GRUPOS_SUPERVISOR: Grupo[] = [
     id: 'rotina', nome: 'Rotina da Loja', desc: 'Visita do supervisor, contagem nas lojas e checklists',
     icone: 'check-circle', cor: '#2F7BFF', fundo: '#E3EDFF',
     ferramentas: [
+      { nome: 'Escala dos setores', desc: 'Quem trabalha e quem folga em cada setor', icone: 'users', tela: 'escalaSetores' },
       { nome: 'Contagem nas lojas', desc: 'Itens foco: manda o link, acompanha cada loja e compartilha as rupturas', icone: 'radio', tela: 'contagemFoco' },
       { nome: 'Visita Supervisor', desc: 'Orientações por setor, com fotos e PDF', icone: 'user-check', tela: 'visitaSupervisor' },
       { nome: 'Checklist', desc: 'Rotina do dia e avaliação de setor', icone: 'check-square', tela: 'checklist' },
@@ -90,6 +92,8 @@ export default function HomeSupervisorScreen() {
       return <BuscaProdutoScreen onVoltar={voltar} podeMapear={false} />;
     case 'contagemFoco':
       return <ContagemFocoScreen onVoltar={voltar} />;
+    case 'escalaSetores':
+      return <EscalaSetorScreen onVoltar={voltar} setores={TODOS_SETORES} />;
     case 'sobre':
       return <SobreScreen onVoltar={voltar} />;
   }
