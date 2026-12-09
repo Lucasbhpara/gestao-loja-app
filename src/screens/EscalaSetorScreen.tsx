@@ -304,7 +304,7 @@ export default function EscalaSetorScreen({ onVoltar, setores }: { onVoltar: () 
                 return (
                   <View key={v.id} style={styles.pessoa}>
                     <View style={[styles.bolinha, { backgroundColor: g?.corForte ?? '#ccc' }]} />
-                    <Text style={styles.pessoaNome}>{nome(v)}{!v.conta ? <Text style={styles.naoConta}> · não conta</Text> : null}</Text>
+                    <Text style={styles.pessoaNome}>{nome(v)}</Text>
                     <Text style={styles.pessoaGrupo}>Grupo {g?.letra}</Text>
                   </View>
                 );

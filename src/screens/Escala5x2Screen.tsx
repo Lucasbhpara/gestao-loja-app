@@ -503,7 +503,7 @@ export default function Escala5x2Screen({ onVoltar, somenteVer = false }: { onVo
                       <TouchableOpacity key={v.id} style={styles.linhaGrade} onPress={() => abrirVaga(v)} disabled={somenteVer}>
                         <View style={[styles.celNome, { width: LARG_NOME, backgroundColor: g.cor }]}>
                           <Text style={styles.celNomeTexto} numberOfLines={1}>
-                            {v.codigo} · {v.turno} · {id ? nomeCurto(nomeDe.get(id) ?? v.nomePlanilha ?? '?') : 'vaga aberta'}{id && !v.conta ? ' · não conta' : ''}
+                            {v.codigo} · {v.turno} · {id ? nomeCurto(nomeDe.get(id) ?? v.nomePlanilha ?? '?') : 'vaga aberta'}
                           </Text>
                           {v.funcao !== 'operadora' ? <Text style={styles.celFuncao}>{v.funcao}</Text> : null}
                         </View>
