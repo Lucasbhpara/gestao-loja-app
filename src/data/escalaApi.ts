@@ -119,7 +119,7 @@ export async function buscarEscalaDeVariosNoDia(
 export async function registrarFaltaOuAtestado(dados: {
   colaboradorLojaId: string;
   data: string;
-  tipo: 'falta' | 'atestado';
+  tipo: 'falta' | 'atestado' | 'folga_feriado';
   observacao: string | null;
   fotoUrl: string | null;
   registradoPorNome: string;

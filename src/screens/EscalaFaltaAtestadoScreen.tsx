@@ -114,7 +114,7 @@ export default function EscalaFaltaAtestadoScreen({ onVoltar }: { onVoltar: () =
   const [atualizando, setAtualizando] = useState(false);
 
   const [colaboradorAtivo, setColaboradorAtivo] = useState<ColaboradorLoja | null>(null);
-  const [tipoForm, setTipoForm] = useState<'falta' | 'atestado'>('falta');
+  const [tipoForm, setTipoForm] = useState<'falta' | 'atestado' | 'folga_feriado'>('falta');
   const [observacaoForm, setObservacaoForm] = useState('');
   const [fotoUri, setFotoUri] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -472,13 +472,13 @@ export default function EscalaFaltaAtestadoScreen({ onVoltar }: { onVoltar: () =
                             {LABEL_TIPO[registroAtivo.tipo].texto}
                           </Text>
                         </View>
-                        {(registroAtivo.tipo === 'falta' || registroAtivo.tipo === 'atestado') && (
+                        {(registroAtivo.tipo === 'falta' || registroAtivo.tipo === 'atestado' || registroAtivo.tipo === 'folga_feriado') && (
                           <TouchableOpacity onPress={confirmarRemocao} hitSlop={hitSlopPadrao}>
                             <Text style={styles.removerTexto}>Remover</Text>
                           </TouchableOpacity>
                         )}
                       </View>
-                      {!!registroAtivo.registradoPorNome && (registroAtivo.tipo === 'falta' || registroAtivo.tipo === 'atestado') && (
+                      {!!registroAtivo.registradoPorNome && (registroAtivo.tipo === 'falta' || registroAtivo.tipo === 'atestado' || registroAtivo.tipo === 'folga_feriado') && (
                         <Text style={styles.registroInfo}>Lançado por {registroAtivo.registradoPorNome}</Text>
                       )}
                       {!!registroAtivo.observacao && <Text style={styles.registroInfo}>{registroAtivo.observacao}</Text>}
@@ -488,7 +488,7 @@ export default function EscalaFaltaAtestadoScreen({ onVoltar }: { onVoltar: () =
                     </View>
                   )}
 
-                  <Text style={styles.formLabel}>Registrar falta ou atestado</Text>
+                  <Text style={styles.formLabel}>Registrar falta, atestado ou folga de feriado</Text>
                   <View style={styles.chipsWrap}>
                     <TouchableOpacity
                       style={[styles.chip, tipoForm === 'falta' && styles.chipAtivo]}
@@ -502,12 +502,18 @@ export default function EscalaFaltaAtestadoScreen({ onVoltar }: { onVoltar: () =
                     >
                       <Text style={[styles.chipTexto, tipoForm === 'atestado' && styles.chipTextoAtivo]}>Atestado</Text>
                     </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.chip, tipoForm === 'folga_feriado' && styles.chipAtivo]}
+                      onPress={() => setTipoForm('folga_feriado')}
+                    >
+                      <Text style={[styles.chipTexto, tipoForm === 'folga_feriado' && styles.chipTextoAtivo]}>Folga de feriado</Text>
+                    </TouchableOpacity>
                   </View>
 
                   <Text style={styles.formLabel}>Observação (opcional)</Text>
                   <TextInput
                     style={[styles.input, styles.inputMultilinha]}
-                    placeholder="Detalhes, se precisar"
+                    placeholder={tipoForm === 'folga_feriado' ? 'Qual feriado? (ex.: folga do feriado de 15/11)' : 'Detalhes, se precisar'}
                     value={observacaoForm}
                     onChangeText={setObservacaoForm}
                     multiline
