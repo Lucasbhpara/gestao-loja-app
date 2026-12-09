@@ -93,6 +93,8 @@ export default function EscalaSetorScreen({ onVoltar, setores }: { onVoltar: () 
   const [erro, setErro] = useState<string | null>(null);
   const [pessoa, setPessoa] = useState<string | null>(null);
   const [busca, setBusca] = useState('');
+  // Até que dia a escala está liberada para consulta (system_config 'escala_visivel_ate').
+  const [limite, setLimite] = useState<string | null>(null);
 
   const ano = Number(data.slice(0, 4));
   const mes = Number(data.slice(5, 7));
@@ -103,11 +105,13 @@ export default function EscalaSetorScreen({ onVoltar, setores }: { onVoltar: () 
   const carregar = useCallback(async () => {
     setErro(null);
     try {
-      const [m, c, h] = await Promise.all([
+      const [m, c, h, lim] = await Promise.all([
         carregarModulo(setor),
         colabs.length ? Promise.resolve(colabs) : buscarColaboradoresLoja(),
         supabase.from('escala_horarios').select('turno,entrada,saida').eq('setor', setor).eq('dia_tipo', 'semana'),
+        supabase.from('system_config').select('value').eq('key', 'escala_visivel_ate').maybeSingle(),
       ]);
+      setLimite(((lim as any).data?.value as string) || null);
       const ids = m.vagas.map((v) => v.colaboradorLojaId).filter(Boolean) as string[];
       const r = await buscarRegistros(ids, ini, fim);
       setMod(m);
@@ -141,7 +145,8 @@ export default function EscalaSetorScreen({ onVoltar, setores }: { onVoltar: () 
     [mod, nomeDe],
   );
   const nome = (v: VagaEscala) => nomeCurto(nomeDe.get(v.colaboradorLojaId as string) ?? v.nomePlanilha ?? '?');
-  const tipo = (v: VagaEscala, d: string) => (v.colaboradorLojaId ? reg.get(v.colaboradorLojaId)?.get(d) : undefined);
+  const bloqueado = (d: string) => !!limite && d > limite;
+  const tipo = (v: VagaEscala, d: string) => (v.colaboradorLojaId && !bloqueado(d) ? reg.get(v.colaboradorLojaId)?.get(d) : undefined);
   const horarioDe = (t: string) => {
     const h = horarios.find((x) => x.turno === t);
     return h ? `${hm(h.entrada)}–${hm(h.saida)}` : '';
@@ -251,6 +256,7 @@ export default function EscalaSetorScreen({ onVoltar, setores }: { onVoltar: () 
 
   // ------------------------------ DIA ------------------------------
   function telaDia() {
+    if (bloqueado(data)) return <Bloqueada limite={limite!} />;
     if (fechados.has(data)) {
       return (
         <View style={styles.box}>
@@ -312,9 +318,11 @@ export default function EscalaSetorScreen({ onVoltar, setores }: { onVoltar: () 
 
   // ----------------------------- SEMANA -----------------------------
   function telaSemana() {
+    if (bloqueado(semana[0])) return <Bloqueada limite={limite!} />;
     return (
       <>
         {avisoSemana}
+        {bloqueado(semana[6]) ? <View style={styles.aviso}><Text style={styles.avisoTexto}>Os dias depois de {ddmm(limite!)} ainda não foram liberados.</Text></View> : null}
         {mod!.grupos.map((g) => {
           const vs = pessoas.filter((v) => v.grupoId === g.id);
           if (!vs.length) return null;
@@ -340,13 +348,13 @@ export default function EscalaSetorScreen({ onVoltar, setores }: { onVoltar: () 
                 <TouchableOpacity key={v.id} style={styles.linhaTab} onPress={() => { setPessoa(v.colaboradorLojaId); setAba('pessoa'); }}>
                   <Text style={styles.colNomeTexto} numberOfLines={1}>{nome(v)}</Text>
                   {semana.map((d) => {
-                    const t = tipo(v, d), fe = fechados.has(d);
-                    const fundo = fe ? CINZA : t === 'folga' ? LARANJA : t === 'folga_feriado' ? '#ECE7FB' : t ? '#FBEAEA' : VERDE_CLARO;
-                    const cor = fe ? '#5F6B7D' : t === 'folga' ? colors.white : t === 'folga_feriado' ? '#5B3FC4' : t ? VERMELHO : VERDE;
+                    const t = tipo(v, d), fe = fechados.has(d), bl = bloqueado(d);
+                    const fundo = bl ? '#F3F4F7' : fe ? CINZA : t === 'folga' ? LARANJA : t === 'folga_feriado' ? '#ECE7FB' : t ? '#FBEAEA' : VERDE_CLARO;
+                    const cor = bl ? colors.gray400 : fe ? '#5F6B7D' : t === 'folga' ? colors.white : t === 'folga_feriado' ? '#5B3FC4' : t ? VERMELHO : VERDE;
                     return (
                       <View key={d} style={styles.colDia}>
                         <View style={[styles.celula, { backgroundColor: fundo }]}>
-                          <Text style={[styles.celulaTexto, { color: cor }]}>{fe ? 'F' : t ? SIGLA[t] ?? '' : ''}</Text>
+                          <Text style={[styles.celulaTexto, { color: cor }]}>{bl ? '–' : fe ? 'F' : t ? SIGLA[t] ?? '' : ''}</Text>
                         </View>
                       </View>
                     );
@@ -420,10 +428,10 @@ export default function EscalaSetorScreen({ onVoltar, setores }: { onVoltar: () 
             {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d) => <Text key={d} style={[styles.calCab, d === 'Dom' && { color: VERMELHO }]}>{d}</Text>)}
             {Array.from({ length: vazios }, (_, i) => <View key={'v' + i} style={styles.calVazio} />)}
             {diasMes.map((d) => {
-              const t = tipo(v, d), fe = fechados.has(d);
-              const fundo = fe ? CINZA : t === 'folga' ? LARANJA : t === 'folga_feriado' ? '#ECE7FB' : t ? '#FBEAEA' : VERDE_CLARO;
-              const cor = fe ? '#5F6B7D' : t === 'folga' ? colors.white : t === 'folga_feriado' ? '#5B3FC4' : t ? VERMELHO : VERDE;
-              const rot = fe ? 'FECHADA' : t === 'folga' ? 'FOLGA' : t ? (SIGLA[t] ?? '') : '';
+              const t = tipo(v, d), fe = fechados.has(d), bl = bloqueado(d);
+              const fundo = bl ? '#F3F4F7' : fe ? CINZA : t === 'folga' ? LARANJA : t === 'folga_feriado' ? '#ECE7FB' : t ? '#FBEAEA' : VERDE_CLARO;
+              const cor = bl ? colors.gray400 : fe ? '#5F6B7D' : t === 'folga' ? colors.white : t === 'folga_feriado' ? '#5B3FC4' : t ? VERMELHO : VERDE;
+              const rot = bl ? '' : fe ? 'FECHADA' : t === 'folga' ? 'FOLGA' : t ? (SIGLA[t] ?? '') : '';
               return (
                 <View key={d} style={[styles.calDia, { backgroundColor: fundo }, d === hoje() && { borderWidth: 2, borderColor: AZUL }]}>
                   <Text style={[styles.calNum, { color: cor }]}>{Number(d.slice(8))}</Text>
@@ -433,6 +441,9 @@ export default function EscalaSetorScreen({ onVoltar, setores }: { onVoltar: () 
             })}
           </View>
         </View>
+        {limite && diasMes[diasMes.length - 1] > limite ? (
+          <View style={styles.aviso}><Text style={styles.avisoTexto}>A escala depois de {ddmm(limite)} ainda não foi liberada.</Text></View>
+        ) : null}
         <View style={styles.box}>
           <Text style={styles.boxTitulo}>Próximas folgas</Text>
           {proximas.length ? proximas.map((d) => (
@@ -451,6 +462,15 @@ export default function EscalaSetorScreen({ onVoltar, setores }: { onVoltar: () 
         {aba === 'dia' ? telaDia() : aba === 'semana' ? telaSemana() : telaPessoa()}
         <Text style={styles.rodape}>Só para consulta · as mudanças são feitas pela gerência no portal</Text>
       </ScrollView>
+    </View>
+  );
+}
+
+function Bloqueada({ limite }: { limite: string }) {
+  return (
+    <View style={styles.box}>
+      <Text style={styles.boxTitulo}>Escala ainda não liberada</Text>
+      <Text style={styles.texto}>A escala está disponível até {ddmm(limite)}. Os dias seguintes aparecem aqui quando a gerência liberar.</Text>
     </View>
   );
 }
