@@ -12250,7 +12250,8 @@ function e5Conferir() {
     for (let seg = e5Segunda(ini); seg <= fim; seg = e5Soma(seg, 7)) {
       const sem = Array.from({ length: 7 }, (_, i) => e5Soma(seg, i));
       if (sem[0] >= ini && sem[6] <= fim && (!v.desde || sem[0] >= v.desde)) {
-        const n = sem.filter((d) => r[d] && r[d].tipo === 'folga').length;
+        // conta só a folga semanal (DSR): compensação (C) e folga de feriado (F) não entram
+        const n = sem.filter((d) => r[d] && r[d].tipo === 'folga' && !e5EhComp(r[d])).length;
         const esperado = e5Em5x2(e.cfg, seg) ? 2 : g && !g.folga_todo_domingo && e5FolgaDomingo(g, e.cfg, sem[6]) ? 2 : 1;
         if (n < esperado) msgs.push('semana de ' + e5Ddmm(seg) + ' com ' + n + ' folga(s)');
         if (n > esperado) msgs.push('semana de ' + e5Ddmm(seg) + ' com ' + n + ' folgas');
