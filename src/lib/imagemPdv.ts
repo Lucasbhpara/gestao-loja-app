@@ -57,6 +57,7 @@ function quebra(t, b) {
   x.fillText(linha, 50, y); y += 42;
 }
 if (dados.empacotando) quebra('Em pé: ' + dados.empacotando, 1);
+x.fillStyle = '#5b6878'; quebra('Em caso de atraso, a posição dos caixas pode mudar.', 0); x.fillStyle = '#0E1B2C';
 y += 10; x.fillStyle = '#5b6878'; F('normal', 20); x.fillText(dados.rodape, 50, y);
 var o = document.createElement('canvas'); o.width = W; o.height = y + 40; o.getContext('2d').drawImage(c, 0, 0);
 return o.toDataURL('image/jpeg', 0.92);
