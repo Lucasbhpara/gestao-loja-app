@@ -27,7 +27,8 @@ import {
   ChamadoPdv,
   DistribuicaoPdv,
   Turno,
-  HORARIOS,
+  HORARIOS as HORARIOS_PADRAO,
+  buscarHorariosFrente,
   carregarModuloCaixaComEncarregadas,
   buscarRegistros,
   carregarPdvs,
@@ -77,6 +78,11 @@ const OPCOES_DIAS = [1, 2, 3, 5, 7, 15];
 export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
   const { usuarioAtual } = useAuth();
   const autor = usuarioAtual?.nome ?? 'Frente de caixa';
+  // horários como estão no portal (Escala 5x2 → Horários do dia)
+  const [HORARIOS, setHorarios] = useState(HORARIOS_PADRAO);
+  useEffect(() => {
+    buscarHorariosFrente().then(setHorarios).catch(() => {});
+  }, []);
 
   const [data, setData] = useState(hoje());
   const [mod, setMod] = useState<ModuloEscala | null>(null);

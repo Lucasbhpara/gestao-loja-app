@@ -16,7 +16,12 @@ import {
   FuncaoVaga,
   FeriadoEscala,
   SugestaoVaga,
-  HORARIOS,
+  HORARIOS as HORARIOS_PADRAO,
+  buscarHorariosFrente,
+  buscarLinhasHorarioFrente,
+  salvarHorariosFrente,
+  LinhaHorario,
+  TURNOS_FRENTE,
   NOME_TURNO,
   MESES,
   LETRA_DIA,
@@ -69,6 +74,35 @@ function corEscura(hex: string): string {
 export default function Escala5x2Screen({ onVoltar, somenteVer = false }: { onVoltar: () => void; somenteVer?: boolean }) {
   const { usuarioAtual } = useAuth();
   const autor = usuarioAtual?.nome ?? 'Gerência';
+  // horários como estão no portal (Escala 5x2 → Horários do dia)
+  const [HORARIOS, setHorarios] = useState(HORARIOS_PADRAO);
+  useEffect(() => {
+    buscarHorariosFrente().then(setHorarios).catch(() => {});
+  }, []);
+  const [horEdit, setHorEdit] = useState<LinhaHorario[] | null>(null);
+  const [horSalvando, setHorSalvando] = useState(false);
+  async function abrirHorarios() {
+    try { setHorEdit(await buscarLinhasHorarioFrente()); } catch (e: any) { Alert.alert('Erro', e?.message ?? 'Não consegui abrir os horários.'); }
+  }
+  function mudarHorario(i: number, campo: 'entrada' | 'saida' | 'almoco_inicio', v: string) {
+    const d = v.replace(/\D/g, '').slice(0, 4);
+    const t = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d;
+    setHorEdit((atual) => (atual ? atual.map((l, k) => (k === i ? { ...l, [campo]: t } : l)) : atual));
+  }
+  async function gravarHorarios() {
+    if (!horEdit) return;
+    setHorSalvando(true);
+    try {
+      await salvarHorariosFrente(horEdit);
+      setHorarios(await buscarHorariosFrente());
+      setHorEdit(null);
+      Alert.alert('Horários salvos', 'Já valem no app, na imagem dos caixas e no portal.');
+    } catch (e: any) {
+      Alert.alert('Não deu certo', e?.message ?? '');
+    } finally {
+      setHorSalvando(false);
+    }
+  }
   const agora = new Date();
   const [ano, setAno] = useState(agora.getFullYear());
   const [mes, setMes] = useState(agora.getMonth() + 1);
@@ -591,6 +625,12 @@ export default function Escala5x2Screen({ onVoltar, somenteVer = false }: { onVo
           <Text style={styles.cardTexto}>Seg–sáb (8h40 + 1h20 de almoço): manhã {HORARIOS.manha} · intermediário {HORARIOS.intermediario} · tarde {HORARIOS.tarde}</Text>
           <Text style={styles.cardTexto}>Domingo: manhã {HORARIOS.domingoManha} · tarde {HORARIOS.domingoTarde} (6h + 15 min)</Text>
           <Text style={styles.nota}>A tarde entra 08:30 no domingo para ter 11h de descanso depois de sair 21:30 no sábado.</Text>
+          {!somenteVer && (
+            <TouchableOpacity style={[styles.btnSec, { marginTop: 8 }]} onPress={abrirHorarios}>
+              <Feather name="clock" size={16} color={colors.navy700} />
+              <Text style={styles.btnSecTexto}>Editar horários</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </ScrollView>
 
@@ -720,6 +760,49 @@ export default function Escala5x2Screen({ onVoltar, somenteVer = false }: { onVo
       </Modal>
 
       {/* Feriado */}
+      {/* Horários da frente de caixa (mesmo cadastro do portal) */}
+      <Modal visible={!!horEdit} transparent animationType="slide" onRequestClose={() => setHorEdit(null)}>
+        <AreaTeclado>
+          <View style={styles.modalFundo}>
+            <View style={styles.modal}>
+              <ScrollView keyboardShouldPersistTaps="handled">
+                <Text style={styles.modalTitulo}>Horários da frente de caixa</Text>
+                <Text style={styles.nota}>Digite só os números (ex.: 0720). Vale no app, na imagem dos caixas e no portal.</Text>
+                {(horEdit ?? []).map((l, i) => (
+                  <View key={l.dia_tipo + l.turno} style={{ marginTop: 10 }}>
+                    <Text style={styles.secao}>{TURNOS_FRENTE[i]?.nome}</Text>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      {(['entrada', 'saida', 'almoco_inicio'] as const).map((campo) => (
+                        <View key={campo} style={{ flex: 1 }}>
+                          <Text style={styles.nota}>{campo === 'entrada' ? 'Entrada' : campo === 'saida' ? 'Saída' : 'Almoço'}</Text>
+                          <TextInput
+                            style={styles.input}
+                            value={l[campo]}
+                            onChangeText={(v) => mudarHorario(i, campo, v)}
+                            keyboardType="number-pad"
+                            placeholder={campo === 'almoco_inicio' ? '—' : '00:00'}
+                            placeholderTextColor={colors.gray400}
+                            maxLength={5}
+                          />
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                ))}
+                <View style={styles.linhaBotoes}>
+                  <TouchableOpacity style={styles.btnSec} onPress={() => setHorEdit(null)}>
+                    <Text style={styles.btnSecTexto}>Cancelar</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[styles.btnPri, { flex: 1 }]} onPress={gravarHorarios} disabled={horSalvando}>
+                    <Text style={styles.btnPriTexto}>{horSalvando ? 'Salvando…' : 'Salvar horários'}</Text>
+                  </TouchableOpacity>
+                </View>
+              </ScrollView>
+            </View>
+          </View>
+        </AreaTeclado>
+      </Modal>
+
       <Modal visible={ferAberto} transparent animationType="slide" onRequestClose={() => setFerAberto(false)}>
         <AreaTeclado>
           <View style={styles.modalFundo}>
