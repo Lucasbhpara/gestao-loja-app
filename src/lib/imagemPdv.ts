@@ -1,7 +1,8 @@
 import { rodandoNaWeb } from './plataforma';
 
 // Imagem (JPEG) do plano do dia dos PDVs, para mandar no WhatsApp.
-// Não mostra faltas, atestados nem horário de almoço (informação delicada).
+// Não mostra faltas, atestados, horário de almoço nem quem assume o caixa
+// (informação interna).
 //
 // O desenho é feito num <canvas> por este script. No navegador ele roda
 // direto; no celular roda dentro de um WebView escondido (ver
@@ -55,8 +56,7 @@ function quebra(t, b) {
   for (var k = 0; k < ws.length; k++) { if (x.measureText(linha + ws[k]).width > W - 100) { x.fillText(linha, 50, y); y += 34; linha = ''; } linha += ws[k] + ' '; }
   x.fillText(linha, 50, y); y += 42;
 }
-if (dados.empacotando) quebra('Empacotando: ' + dados.empacotando, 1);
-quebra('Na tarde de um caixa com manhã: assume o caixa às 17:20.', 0);
+if (dados.empacotando) quebra('Em pé: ' + dados.empacotando, 1);
 y += 10; x.fillStyle = '#5b6878'; F('normal', 20); x.fillText(dados.rodape, 50, y);
 var o = document.createElement('canvas'); o.width = W; o.height = y + 40; o.getContext('2d').drawImage(c, 0, 0);
 return o.toDataURL('image/jpeg', 0.92);

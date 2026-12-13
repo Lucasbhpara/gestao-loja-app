@@ -313,8 +313,9 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
       subtitulo: 'Loja 327 · frente de caixa',
       encManha: enc('M').join(', ') || '—',
       encTarde: enc('T').join(', ') || '—',
-      rotuloManha: `MANHÃ ${domingo ? HORARIOS.domingoManha : HORARIOS.manha}`,
-      rotuloTarde: `TARDE ${domingo ? HORARIOS.domingoTarde : HORARIOS.tarde}`,
+      // sem o horário de almoço na imagem que vai para o grupo
+      rotuloManha: `MANHÃ ${domingo ? HORARIOS.domingoManha : HORARIOS.manha}`.replace(/\s*\(almoço[^)]*\)/, ''),
+      rotuloTarde: `TARDE ${domingo ? HORARIOS.domingoTarde : HORARIOS.tarde}`.replace(/\s*\(almoço[^)]*\)/, ''),
       linhas: [...pdvs]
         .sort((a, b) => a.numero - b.numero)
         .map((p) => {
@@ -494,7 +495,7 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
                 )}
               </View>
               <View style={styles.card}>
-                <Text style={styles.cardTitulo}>Empacotando o dia todo</Text>
+                <Text style={styles.cardTitulo}>Em pé o dia todo</Text>
                 <Text style={styles.cardTexto}>{empacotando.map((p) => nomeCurto(p.nome)).join(', ') || '—'}</Text>
               </View>
               {faltas.length ? (

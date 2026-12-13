@@ -97,7 +97,7 @@ export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'
 // Horários da frente de caixa (seg–sáb). Os horários de cada setor ficam em
 // escala_horarios e podem ser mudados no portal (Escala 5x2 → Horários do dia).
 export const HORARIOS = {
-  manha: '07:00 – 17:00 (almoço 12:00)',
+  manha: '07:20 – 17:20 (almoço 12:00)',
   intermediario: '10:00 – 20:00 (almoço 13:00)',
   tarde: '11:20 – 21:20 (almoço 14:30)',
   domingoManha: '07:20 – 13:35',
