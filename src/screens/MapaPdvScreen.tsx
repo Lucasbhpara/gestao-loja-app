@@ -177,9 +177,8 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
   const pessoas: PessoaDia[] = useMemo(() => {
     if (!mod) return [];
     return mod.vagas
-      // quem está marcado "não conta" na escala também entra no mapa: a
-      // marcação só tira a pessoa das contas de quadro, não do caixa do dia
-      .filter((v) => v.colaboradorLojaId && !ausentes.has(v.colaboradorLojaId))
+      // quem está marcado "não conta" não recebe caixa (vai para "Em pé")
+      .filter((v) => v.colaboradorLojaId && v.conta && !ausentes.has(v.colaboradorLojaId))
       .map((v) => {
         const id = v.colaboradorLojaId as string;
         return {
@@ -203,7 +202,17 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
   const domingo = diaSemana(data) === 0;
   const horarios = useMemo(() => horariosDoDia(domingo, almoco), [domingo, almoco]);
   const { obrigatorios } = useMemo(() => ordemDoDia(pdvs, quebrados), [pdvs, quebrados]);
-  const empacotando = useMemo(() => empacotandoNoDia(pessoas, lanes), [pessoas, lanes]);
+  // "não conta" que vem trabalhar: aparece na imagem e no mapa, mas em pé (sem caixa)
+  const naoContaNoDia: PessoaDia[] = useMemo(() => {
+    if (!mod) return [];
+    return mod.vagas
+      .filter((v) => v.colaboradorLojaId && !v.conta && !ausentes.has(v.colaboradorLojaId))
+      .map((v) => {
+        const id = v.colaboradorLojaId as string;
+        return { id, nome: nomes.get(id) ?? v.nomePlanilha ?? v.codigo, turno: turnos.get(id) ?? v.turno, turnoBase: v.turno, funcao: v.funcao, grupo: letraGrupo.get(v.grupoId) ?? '' };
+      });
+  }, [mod, ausentes, nomes, turnos, letraGrupo]);
+  const empacotando = useMemo(() => [...empacotandoNoDia(pessoas, lanes), ...naoContaNoDia], [pessoas, lanes, naoContaNoDia]);
   const nm = (id: string | null) => (id ? nomeCurto(nomes.get(id) ?? pessoas.find((p) => p.id === id)?.nome ?? '?') : '');
   const enc = (t: Turno) => pessoas.filter((p) => p.funcao === 'encarregada' && p.turno === t).map((p) => nomeCurto(p.nome));
   const ops = (t: Turno) => pessoas.filter((p) => p.funcao === 'operadora' && p.turno === t);
@@ -503,7 +512,7 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
                 )}
               </View>
               <View style={styles.card}>
-                <Text style={styles.cardTitulo}>Em pé o dia todo</Text>
+                <Text style={styles.cardTitulo}>Em pé</Text>
                 <Text style={styles.cardTexto}>{empacotando.map((p) => nomeCurto(p.nome)).join(', ') || '—'}</Text>
               </View>
               {faltas.length ? (
