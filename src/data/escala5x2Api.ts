@@ -104,6 +104,69 @@ export const HORARIOS = {
   domingoTarde: '08:30 – 14:45',
 };
 
+export type HorariosFrente = typeof HORARIOS;
+
+// Horários da Frente de Caixa como estão no portal (Escala 5x2 → Horários do
+// dia, tabela escala_horarios). O que não estiver cadastrado lá fica com o
+// valor padrão de HORARIOS.
+export type LinhaHorario = { dia_tipo: 'semana' | 'domingo'; turno: 'M' | 'I' | 'T'; entrada: string; saida: string; almoco_inicio: string };
+export const TURNOS_FRENTE: { dia_tipo: 'semana' | 'domingo'; turno: 'M' | 'I' | 'T'; nome: string }[] = [
+  { dia_tipo: 'semana', turno: 'M', nome: 'Seg–sáb · Manhã' },
+  { dia_tipo: 'semana', turno: 'I', nome: 'Seg–sáb · Intermediário' },
+  { dia_tipo: 'semana', turno: 'T', nome: 'Seg–sáb · Tarde' },
+  { dia_tipo: 'domingo', turno: 'M', nome: 'Domingo · Manhã' },
+  { dia_tipo: 'domingo', turno: 'T', nome: 'Domingo · Tarde' },
+];
+
+// Linhas editáveis (para a tela de edição no app).
+export async function buscarLinhasHorarioFrente(): Promise<LinhaHorario[]> {
+  const h = await buscarHorariosFrente();
+  const chave: Record<string, string> = { 'semana|M': h.manha, 'semana|I': h.intermediario, 'semana|T': h.tarde, 'domingo|M': h.domingoManha, 'domingo|T': h.domingoTarde };
+  return TURNOS_FRENTE.map((t) => {
+    const m = (chave[t.dia_tipo + '|' + t.turno] || '').match(/(\d{2}:\d{2})\s*–\s*(\d{2}:\d{2})(?:\s*\(almoço (\d{2}:\d{2})\))?/);
+    return { dia_tipo: t.dia_tipo, turno: t.turno, entrada: m?.[1] ?? '', saida: m?.[2] ?? '', almoco_inicio: m?.[3] ?? '' };
+  });
+}
+
+// Grava no mesmo lugar do portal (escala_horarios, setor frente-caixa).
+export async function salvarHorariosFrente(linhas: LinhaHorario[]): Promise<void> {
+  const ok = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  for (const l of linhas) {
+    if (!ok(l.entrada) || !ok(l.saida)) throw new Error('Confira os horários: use o formato 07:20.');
+    if (l.almoco_inicio && !ok(l.almoco_inicio)) throw new Error('Confira o horário de almoço: use o formato 12:00.');
+  }
+  const { error } = await supabase.from('escala_horarios').upsert(
+    linhas.map((l) => ({
+      setor: 'frente-caixa', dia_tipo: l.dia_tipo, turno: l.turno, entrada: l.entrada, saida: l.saida,
+      almoco_inicio: l.almoco_inicio || null, almoco_min: l.dia_tipo === 'domingo' ? 15 : 80, atualizado_em: new Date().toISOString(),
+    })),
+    { onConflict: 'setor,dia_tipo,turno' }
+  );
+  if (error) throw new Error(error.message);
+}
+
+export async function buscarHorariosFrente(): Promise<HorariosFrente> {
+  const { data, error } = await supabase
+    .from('escala_horarios')
+    .select('dia_tipo,turno,entrada,saida,almoco_inicio')
+    .eq('setor', 'frente-caixa');
+  if (error || !data) return HORARIOS;
+  const hm = (t: string | null) => (t ? String(t).slice(0, 5) : '');
+  const txt = (r: any) => `${hm(r.entrada)} – ${hm(r.saida)}${r.almoco_inicio ? ` (almoço ${hm(r.almoco_inicio)})` : ''}`;
+  const acha = (dia: string, turno: string) => (data as any[]).find((r) => r.dia_tipo === dia && r.turno === turno);
+  const v = (dia: string, turno: string, padrao: string) => {
+    const r = acha(dia, turno);
+    return r && r.entrada && r.saida ? txt(r) : padrao;
+  };
+  return {
+    manha: v('semana', 'M', HORARIOS.manha),
+    intermediario: v('semana', 'I', HORARIOS.intermediario),
+    tarde: v('semana', 'T', HORARIOS.tarde),
+    domingoManha: v('domingo', 'M', HORARIOS.domingoManha),
+    domingoTarde: v('domingo', 'T', HORARIOS.domingoTarde),
+  };
+}
+
 // ---------------------------------------------------------------------
 // Datas (sempre 'AAAA-MM-DD', sem fuso: nada de toISOString)
 // ---------------------------------------------------------------------
