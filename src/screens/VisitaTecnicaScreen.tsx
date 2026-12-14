@@ -128,6 +128,8 @@ const VISUAL_SETOR: Record<SetorVisita, { icone: IconeFeather; cor: string; fund
   deposito: { icone: 'package', cor: '#6B4FA3', fundo: '#ECE6F7' },
   mercearia: { icone: 'shopping-cart', cor: '#1B2A6B', fundo: '#E3E7F5' },
   geral: { icone: 'file-text', cor: '#5B6280', fundo: '#E7E9F2' },
+  loja: { icone: 'home', cor: '#1B2A6B', fundo: '#E3E7F5' },
+  pragas: { icone: 'shield', cor: '#6B4FA3', fundo: '#ECE6F7' },
 };
 
 interface Localizacao {
