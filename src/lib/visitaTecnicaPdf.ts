@@ -6,6 +6,7 @@ import {
   VisitaPergunta,
   VisitaResposta,
   SETORES_VISITA,
+  ehSetorDaGerencia,
   TEMAS_LIVRE,
   VisitaTecnica,
   faixaNotaLivre,
@@ -335,7 +336,7 @@ export async function compartilharVisitaCompleta(visitasDoDia: VisitaTecnica[]):
         <td class="pc" style="color:${pct != null ? corAproveitamento(pct) : '#5B6280'};font-weight:700">${pct != null ? (v.modelo === 'livre' ? `${String(pct).replace('.', ',')} · ${faixaNotaLivre(pct).texto}` : `${pct}%`) : 'Sem nota'}</td>
         <td class="pc" style="color:${nc ? PDF_VERMELHO : PDF_VERDE};font-weight:700">${nc}</td>
         <td class="pc" style="color:${cr ? PDF_VERMELHO : PDF_VERDE};font-weight:700">${cr}</td>
-        <td>${v.setor === 'geral' ? 'Gerência' : 'Encarregado · ' + esc(nomeDoSetorVisita(v.setor))}</td></tr>`;
+        <td>${ehSetorDaGerencia(v.setor) ? 'Gerência' : 'Encarregado · ' + esc(nomeDoSetorVisita(v.setor))}</td></tr>`;
     })
     .join('');
   const resumo: PaginaUlva = {

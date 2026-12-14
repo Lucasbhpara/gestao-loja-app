@@ -26,17 +26,27 @@ import { SetorKey } from './employees';
 
 export const UNIDADE_DA_LOJA = '327';
 
-export type SetorVisita = 'acougue' | 'frios' | 'padaria' | 'deposito' | 'mercearia' | 'flv' | 'geral';
+export type SetorVisita = 'acougue' | 'frios' | 'padaria' | 'deposito' | 'mercearia' | 'flv' | 'geral' | 'loja' | 'pragas';
 
+// Setores do checklist atual (questionário de dez/2026), na ordem do app.
 export const SETORES_VISITA: { key: SetorVisita; nome: string }[] = [
   { key: 'acougue', nome: 'Açougue' },
-  { key: 'frios', nome: 'Frios' },
+  { key: 'frios', nome: 'Frios e Laticínios' },
+  { key: 'flv', nome: 'Hortifrúti' },
   { key: 'padaria', nome: 'Padaria' },
-  { key: 'flv', nome: 'Hortifrúti (FLV)' },
+  { key: 'loja', nome: 'Loja Geral' },
+  { key: 'pragas', nome: 'Controle de Pragas' },
+  { key: 'geral', nome: 'Documentação da Loja' },
+];
+// Setores que saíram do checklist, mas ainda aparecem em visitas antigas.
+const SETORES_ANTIGOS: { key: SetorVisita; nome: string }[] = [
   { key: 'deposito', nome: 'Depósito' },
   { key: 'mercearia', nome: 'Mercearia' },
-  { key: 'geral', nome: 'Geral e Documentos' },
 ];
+// Setores cuja correção vai para a Gerência (não há encarregado do setor).
+export function ehSetorDaGerencia(setor: string | null | undefined): boolean {
+  return setor === 'geral' || setor === 'loja' || setor === 'pragas';
+}
 
 // Dois modelos de checklist (em teste, para a diretoria escolher):
 //   - 'perguntas': as perguntas Sim/Não/N/A de cada setor, com nota (%);
@@ -85,7 +95,7 @@ export function modeloDoSetor(setor: SetorVisita, escolhido: ModeloVisita): Mode
 }
 
 export function nomeDoSetorVisita(key: SetorVisita): string {
-  return SETORES_VISITA.find((s) => s.key === key)?.nome ?? key;
+  return [...SETORES_VISITA, ...SETORES_ANTIGOS].find((s) => s.key === key)?.nome ?? key;
 }
 
 // Quem é "Técnico Veterinário" no ULVA: colaborador comum, cadastrado pelo
@@ -478,7 +488,7 @@ export async function finalizarVisita(dados: {
         descricao,
         // 'geral' (documentos da loja) vai pra Gerência — setor nulo faria a
         // tarefa aparecer e notificar TODOS os colaboradores.
-        setor: dados.setor === 'geral' ? 'gerencia' : (dados.setor as SetorKey),
+        setor: ehSetorDaGerencia(dados.setor) ? 'gerencia' : (dados.setor as SetorKey),
         criado_por_nome: dados.veterinarioNome,
         prioridade: criticos.length > 0 ? 'alta' : 'normal',
         visita_tecnica_id: dados.visitaId,
@@ -542,7 +552,7 @@ async function finalizarVisitaLivre(dados: {
       .insert({
         titulo: `Visita Técnica — ${nomeSetor}`,
         descricao,
-        setor: dados.setor === 'geral' ? 'gerencia' : (dados.setor as SetorKey),
+        setor: ehSetorDaGerencia(dados.setor) ? 'gerencia' : (dados.setor as SetorKey),
         criado_por_nome: dados.veterinarioNome,
         prioridade: 'normal',
         visita_tecnica_id: dados.visitaId,

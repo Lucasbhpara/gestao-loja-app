@@ -30,6 +30,7 @@ import {
   ModeloVisita,
   RespostaVisita,
   SETORES_VISITA,
+  ehSetorDaGerencia,
   FAIXAS_NOTA_LIVRE,
   TEMAS_LIVRE,
   faixaNotaLivre,
@@ -1369,7 +1370,7 @@ function FormularioPerguntas({ visitaId, onVoltar }: { visitaId: string; onVolta
     Alert.alert(
       'Finalizar visita',
       `Finalizar a visita de ${nomeDoSetorVisita(setor)} (Loja ${visita.unidade})?` +
-        (visita.unidade === UNIDADE_DA_LOJA ? ` As não conformidades vão virar tarefa para ${setor === 'geral' ? 'a Gerência' : 'o encarregado do setor'}.` : ''),
+        (visita.unidade === UNIDADE_DA_LOJA ? ` As não conformidades vão virar tarefa para ${ehSetorDaGerencia(setor) ? 'a Gerência' : 'o encarregado do setor'}.` : ''),
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -1759,7 +1760,7 @@ function FormularioLivre({ visitaId, onVoltar }: { visitaId: string; onVoltar: (
         ? `${n} apontamento(s) registrado(s).`
         : 'Nenhum apontamento registrado — o setor fica como "sem apontamentos".') +
         (semTexto ? `\n${semTexto} apontamento(s) só com foto, sem texto.` : '') +
-        (n && visita.unidade === UNIDADE_DA_LOJA ? `\n\nOs apontamentos vão virar uma tarefa para ${setor === 'geral' ? 'a Gerência' : 'o encarregado do setor'}.` : ''),
+        (n && visita.unidade === UNIDADE_DA_LOJA ? `\n\nOs apontamentos vão virar uma tarefa para ${ehSetorDaGerencia(setor) ? 'a Gerência' : 'o encarregado do setor'}.` : ''),
       [
         { text: 'Continuar', style: 'cancel' },
         {
@@ -2031,7 +2032,7 @@ function CardAcompanhante({ visitaId, setor }: { visitaId: string; setor: SetorV
         <>
           <TextInput
             style={styles.input}
-            placeholder={`Nome do ${setor === 'geral' ? 'gerente' : 'encarregado'} que acompanhou`}
+            placeholder={`Nome do ${ehSetorDaGerencia(setor) ? 'gerente' : 'encarregado'} que acompanhou`}
             value={nome}
             onChangeText={setNome}
             onBlur={() => salvar({ nome: nome.trim() })}
