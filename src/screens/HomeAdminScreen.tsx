@@ -59,6 +59,8 @@ import {
 } from '../data/ulva2Flag';
 import { ehDonoMatricula } from '../data/donos';
 import ContagemFocoScreen from './ContagemFocoScreen';
+import MeuDiaScreen from './MeuDiaScreen';
+import { podeVerMeuDia } from '../data/meuDiaApi';
 
 // Aba de chat com a IA visível só nesse login específico (Lucas), não pros
 // demais administradores. Identificado pela matrícula (e não pelo id),
@@ -114,6 +116,7 @@ export default function HomeAdminScreen() {
     | 'escala5x2'
     | 'escalaSetores'
     | 'mapaPdv'
+    | 'meuDia'
   >('home');
 
   // Relatório diário (só do Lucas): a notificação "Relatório pronto" traz
@@ -237,6 +240,13 @@ export default function HomeAdminScreen() {
     setVersaoAntiga(antiga);
     setGrupoAberto(null);
     definirUsarVersaoAntiga(antiga);
+  }
+
+  // Meu Dia: aba pessoal SÓ do Lucas (finanças, contas, agenda). Nunca
+  // liberar para outra pessoa — nem para os outros donos. Ver meuDiaApi.ts.
+  const veMeuDia = podeVerMeuDia(usuarioAtual.matricula);
+  if (tela === 'meuDia' && veMeuDia) {
+    return <MeuDiaScreen onVoltar={() => setTela('home')} />;
   }
 
   if (tela === 'chatIA') {
@@ -419,6 +429,20 @@ export default function HomeAdminScreen() {
               )
             : undefined
         }
+        conteudoExtra={
+          veMeuDia ? (
+            <TouchableOpacity style={styles.meuDiaCard} onPress={() => setTela('meuDia')} activeOpacity={0.8}>
+              <View style={styles.meuDiaIcone}>
+                <Feather name="sun" size={20} color="#3E8560" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.meuDiaTitulo}>Meu Dia</Text>
+                <Text style={styles.meuDiaDesc}>Economia, contas, agenda e cozinha · só você vê</Text>
+              </View>
+              <Feather name="lock" size={16} color="#7A7468" />
+            </TouchableOpacity>
+          ) : undefined
+        }
         podeUsarIA={podeUsarChatIA}
         qtdVencendo={carregandoValidades ? null : validades.length}
         qtdUrgentes={qtdUrgentes}
@@ -582,6 +606,18 @@ export default function HomeAdminScreen() {
       {podeUsarChatIA && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Só pra você</Text>
+          {veMeuDia && (
+            <TouchableOpacity style={[styles.meuDiaCard, { marginTop: spacing.md, marginBottom: spacing.md }]} onPress={() => setTela('meuDia')}>
+              <View style={styles.meuDiaIcone}>
+                <Feather name="sun" size={20} color="#3E8560" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.meuDiaTitulo}>Meu Dia</Text>
+                <Text style={styles.meuDiaDesc}>Economia, contas, agenda e cozinha</Text>
+              </View>
+              <Feather name="lock" size={16} color="#7A7468" />
+            </TouchableOpacity>
+          )}
           <TouchableOpacity style={styles.chatIACard} onPress={() => setTela('chatIA')}>
             <View style={styles.tileDot}>
               <Feather name="message-circle" size={17} color={colors.white} />
@@ -645,6 +681,10 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   chatIASeta: { fontSize: 20, color: colors.gray400 },
+  meuDiaCard: { backgroundColor: '#FBF7EF', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: '#EDE6D8' },
+  meuDiaIcone: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#E4F2EA', alignItems: 'center', justifyContent: 'center' },
+  meuDiaTitulo: { fontWeight: '800', fontSize: 14.5, color: '#2B2A26' },
+  meuDiaDesc: { fontSize: 12.5, color: '#7A7468', marginTop: 2 },
   voltarUlva2: { position: 'absolute', top: 14, right: 16, zIndex: 2, backgroundColor: colors.navy900, borderRadius: radius.full, paddingVertical: 6, paddingHorizontal: 12 },
   voltarUlva2Texto: { color: colors.white, fontSize: 12, fontWeight: '700' },
 });
