@@ -11,7 +11,7 @@ import {
   BackHandler,
   RefreshControl,
 } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   Painel,
   Gasto,
@@ -40,22 +40,43 @@ import {
 } from '../data/meuDiaApi';
 
 // Aba pessoal do Lucas: economia do dia, contas, gastos, agenda e cozinha.
-// Layout claro (fundo creme, verde suave), como ele prefere.
+// Visual do ULVA 2.0: topo azul-escuro arredondado, fundo cinza-claro,
+// cartões brancos e ícones grandes (MaterialCommunityIcons).
 
 const C = {
-  fundo: '#FBF7EF',
+  fundo: '#F3F5F9',
   cartao: '#FFFFFF',
-  borda: '#EDE6D8',
-  texto: '#2B2A26',
-  suave: '#7A7468',
-  verde: '#5FA77F',
-  verdeEscuro: '#3E8560',
-  verdeClaro: '#E4F2EA',
-  vermelho: '#C9563F',
-  vermelhoClaro: '#FBE7E2',
-  ambar: '#B7832F',
-  ambarClaro: '#FBF0DA',
+  borda: '#E4E8EF',
+  texto: '#0E1B2C',
+  suave: '#5B6577',
+  azul: '#2F7BFF',
+  azulClaro: '#E6EFFF',
+  topo: '#0E1B2C',
+  verde: '#2F7BFF', // cor de ação (botões, abas) = azul do ULVA 2.0
+  verdeEscuro: '#1F9D63', // números positivos (economia)
+  verdeClaro: '#E3F5EC',
+  vermelho: '#C5392F',
+  vermelhoClaro: '#FDE8E6',
+  ambar: '#D9822B',
+  ambarClaro: '#FFF1E0',
+  roxo: '#7B5CE0',
+  roxoClaro: '#EFEAFF',
 };
+
+type IconeMCI = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+// Cabeçalho de cartão: ícone grande num quadrado colorido + título.
+function TituloCartao({ icone, cor, fundo, titulo, direita }: { icone: IconeMCI; cor: string; fundo: string; titulo: string; direita?: React.ReactNode }) {
+  return (
+    <View style={s.tituloCartao}>
+      <View style={[s.iconeGrande, { backgroundColor: fundo }]}>
+        <MaterialCommunityIcons name={icone} size={30} color={cor} />
+      </View>
+      <Text style={[s.cartaoTitulo, { flex: 1 }]}>{titulo}</Text>
+      {direita}
+    </View>
+  );
+}
 
 type Aba = 'hoje' | 'gastos' | 'contas' | 'agenda';
 
@@ -106,8 +127,8 @@ export default function MeuDiaScreen({ onVoltar }: { onVoltar: () => void }) {
       <View style={s.topo}>
         <View style={s.topoLinha}>
           <TouchableOpacity onPress={onVoltar} style={s.voltar} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Feather name="chevron-left" size={20} color={C.verdeEscuro} />
-            <Text style={s.voltarTxt}>Início</Text>
+            <Feather name="chevron-left" size={20} color="#FFFFFF" />
+            <Text style={[s.voltarTxt, { color: '#FFFFFF' }]}>Início</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => {
@@ -116,22 +137,22 @@ export default function MeuDiaScreen({ onVoltar }: { onVoltar: () => void }) {
             }}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Feather name="lock" size={18} color={C.suave} />
+            <MaterialCommunityIcons name="lock-outline" size={22} color="#B9C3D3" />
           </TouchableOpacity>
         </View>
-        <Text style={s.titulo}>Meu Dia</Text>
-        <Text style={s.subtitulo}>Só você vê esta aba</Text>
+        <Text style={[s.titulo, { color: '#FFFFFF' }]}>Meu Dia</Text>
+        <Text style={[s.subtitulo, { color: '#B9C3D3' }]}>Só você vê esta aba</Text>
         <View style={s.abas}>
           {(
             [
-              ['hoje', 'Hoje', 'sun'],
-              ['gastos', 'Gastos', 'shopping-bag'],
-              ['contas', 'Contas', 'file-text'],
-              ['agenda', 'Agenda', 'calendar'],
+              ['hoje', 'Hoje', 'white-balance-sunny'],
+              ['gastos', 'Gastos', 'wallet-outline'],
+              ['contas', 'Contas', 'file-document-outline'],
+              ['agenda', 'Agenda', 'calendar-month-outline'],
             ] as const
           ).map(([id, nome, icone]) => (
             <TouchableOpacity key={id} style={[s.aba, aba === id && s.abaAtiva]} onPress={() => setAba(id)}>
-              <Feather name={icone} size={15} color={aba === id ? '#FFFFFF' : C.suave} />
+              <MaterialCommunityIcons name={icone} size={22} color={aba === id ? C.topo : '#B9C3D3'} />
               <Text style={[s.abaTxt, aba === id && s.abaTxtAtiva]}>{nome}</Text>
             </TouchableOpacity>
           ))}
@@ -206,11 +227,11 @@ function TelaPin({ onVoltar, onEntrou }: { onVoltar: () => void; onEntrou: () =>
   return (
     <ScrollView style={s.flex} contentContainerStyle={s.pinCaixa} keyboardShouldPersistTaps="handled">
       <TouchableOpacity onPress={onVoltar} style={[s.voltar, { alignSelf: 'flex-start' }]}>
-        <Feather name="chevron-left" size={20} color={C.verdeEscuro} />
+        <Feather name="chevron-left" size={20} color={C.azul} />
         <Text style={s.voltarTxt}>Início</Text>
       </TouchableOpacity>
       <View style={s.pinIcone}>
-        <Feather name="lock" size={28} color={C.verdeEscuro} />
+        <MaterialCommunityIcons name="shield-lock" size={40} color={C.azul} />
       </View>
       <Text style={s.titulo}>Meu Dia</Text>
       <Text style={[s.subtitulo, { textAlign: 'center' }]}>
@@ -290,6 +311,7 @@ function AbaHoje({ onIr, onSemPin }: { onIr: (a: Aba) => void; onSemPin: () => v
     >
       {/* Economia */}
       <View style={[s.cartao, s.cartaoDestaque]}>
+        <TituloCartao icone="piggy-bank" cor={C.verdeEscuro} fundo={C.verdeClaro} titulo="Economia" />
         {comecou ? (
           <>
             <Text style={s.rotulo}>{ecoHoje >= 0 ? 'Você economizou hoje' : 'Hoje passou da base em'}</Text>
@@ -321,11 +343,11 @@ function AbaHoje({ onIr, onSemPin }: { onIr: (a: Aba) => void; onSemPin: () => v
       {/* Mercado da semana */}
       <View style={s.cartao}>
         <View style={s.linhaEntre}>
-          <Text style={s.cartaoTitulo}>🛒 Mercado da semana</Text>
-          <Text style={s.detalhe}>
-            {reais(p.mercado_semana)} de {reais(p.teto_mercado_semana)}
-          </Text>
+          <TituloCartao icone="cart" cor={C.ambar} fundo={C.ambarClaro} titulo="Mercado da semana" />
         </View>
+        <Text style={s.detalhe}>
+          {reais(p.mercado_semana)} de {reais(p.teto_mercado_semana)}
+        </Text>
         <View style={s.barra}>
           <View style={[s.barraCheia, { width: `${pctSemana * 100}%`, backgroundColor: pctSemana >= 0.8 ? C.vermelho : C.verde }]} />
         </View>
@@ -333,10 +355,7 @@ function AbaHoje({ onIr, onSemPin }: { onIr: (a: Aba) => void; onSemPin: () => v
 
       {/* Contas */}
       <TouchableOpacity style={s.cartao} onPress={() => onIr('contas')} activeOpacity={0.8}>
-        <View style={s.linhaEntre}>
-          <Text style={s.cartaoTitulo}>📄 Contas do mês</Text>
-          <Feather name="chevron-right" size={18} color={C.suave} />
-        </View>
+        <TituloCartao icone="file-document-multiple" cor={C.roxo} fundo={C.roxoClaro} titulo="Contas do mês" direita={<Feather name="chevron-right" size={20} color="#8A93A3" />} />
         {p.contas_pendentes.length === 0 ? (
           <Text style={s.detalhe}>
             {p.contas_pagas > 0 ? `Tudo pago! (${p.contas_pagas} conta(s))` : 'Nenhuma conta pendente este mês.'}
@@ -357,10 +376,7 @@ function AbaHoje({ onIr, onSemPin }: { onIr: (a: Aba) => void; onSemPin: () => v
 
       {/* Agenda */}
       <TouchableOpacity style={s.cartao} onPress={() => onIr('agenda')} activeOpacity={0.8}>
-        <View style={s.linhaEntre}>
-          <Text style={s.cartaoTitulo}>📅 Agenda de hoje</Text>
-          <Feather name="chevron-right" size={18} color={C.suave} />
-        </View>
+        <TituloCartao icone="calendar-month" cor={C.azul} fundo={C.azulClaro} titulo="Agenda de hoje" direita={<Feather name="chevron-right" size={20} color="#8A93A3" />} />
         {p.agenda_hoje.length === 0 ? (
           <Text style={s.detalhe}>Nada marcado para hoje.</Text>
         ) : (
@@ -375,7 +391,7 @@ function AbaHoje({ onIr, onSemPin }: { onIr: (a: Aba) => void; onSemPin: () => v
 
       {/* Cozinha */}
       <View style={s.cartao}>
-        <Text style={s.cartaoTitulo}>🍳 Cozinha</Text>
+        <TituloCartao icone="silverware-fork-knife" cor={C.vermelho} fundo={C.vermelhoClaro} titulo="Cozinha" />
         {p.cardapio_hoje && (
           <Text style={s.item}>
             Janta de hoje: <Text style={{ fontWeight: '700' }}>{p.cardapio_hoje.prato}</Text>
@@ -383,8 +399,9 @@ function AbaHoje({ onIr, onSemPin }: { onIr: (a: Aba) => void; onSemPin: () => v
         )}
         {p.freezer_para_amanha && (
           <View style={s.aviso}>
-            <Text style={s.avisoTxt}>
-              🧊 Tirar do freezer hoje à noite: {p.freezer_para_amanha.quantidade_kg ? `${String(p.freezer_para_amanha.quantidade_kg).replace('.', ',')} kg de ` : ''}
+            <MaterialCommunityIcons name="snowflake" size={22} color={C.azul} />
+            <Text style={[s.avisoTxt, { flex: 1 }]}>
+              Tirar do freezer hoje à noite: {p.freezer_para_amanha.quantidade_kg ? `${String(p.freezer_para_amanha.quantidade_kg).replace('.', ',')} kg de ` : ''}
               {p.freezer_para_amanha.carne?.toLowerCase()} (amanhã: {p.freezer_para_amanha.prato.toLowerCase()})
             </Text>
           </View>
@@ -440,7 +457,7 @@ function AbaGastos({ onSemPin }: { onSemPin: () => void }) {
   return (
     <ScrollView style={s.flex} contentContainerStyle={s.conteudo} keyboardShouldPersistTaps="handled">
       <View style={s.cartao}>
-        <Text style={s.cartaoTitulo}>Novo gasto (hoje)</Text>
+        <TituloCartao icone="cash-plus" cor={C.verdeEscuro} fundo={C.verdeClaro} titulo="Novo gasto (hoje)" />
         <TextInput
           style={[s.campo, s.campoValor]}
           placeholder="R$ 0,00"
@@ -527,7 +544,7 @@ function AbaContas({ onSemPin }: { onSemPin: () => void }) {
   return (
     <ScrollView style={s.flex} contentContainerStyle={s.conteudo}>
       <View style={[s.cartao, s.cartaoDestaque]}>
-        <Text style={s.rotulo}>A pagar este mês</Text>
+        <TituloCartao icone="file-document-multiple" cor={C.roxo} fundo={C.roxoClaro} titulo="A pagar este mês" />
         <Text style={s.valorGrande}>{reais(p.total_pendente)}</Text>
         <Text style={s.detalhe}>
           Prazo: dia 07, com o dinheiro do dia 05 · {p.contas_pagas} já paga(s)
@@ -548,6 +565,7 @@ function AbaContas({ onSemPin }: { onSemPin: () => void }) {
                 </Text>
               </View>
               <TouchableOpacity style={s.botaoPequeno} onPress={() => pagar(c.id, c.nome, c.valor)}>
+                <MaterialCommunityIcons name="check-circle" size={18} color={C.verdeEscuro} />
                 <Text style={s.botaoPequenoTxt}>Paguei</Text>
               </TouchableOpacity>
             </View>
@@ -622,7 +640,7 @@ function AbaAgenda({ onSemPin }: { onSemPin: () => void }) {
         </TouchableOpacity>
       ) : (
         <View style={s.cartao}>
-          <Text style={s.cartaoTitulo}>Novo compromisso</Text>
+          <TituloCartao icone="calendar-plus" cor={C.azul} fundo={C.azulClaro} titulo="Novo compromisso" />
           <TextInput style={s.campo} placeholder="O quê?" placeholderTextColor={C.suave} value={titulo} onChangeText={setTitulo} />
           <View style={s.chips}>
             {(
@@ -673,7 +691,7 @@ function AbaAgenda({ onSemPin }: { onSemPin: () => void }) {
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <TouchableOpacity style={[s.botao, s.botaoSecundario, { flex: 1 }]} onPress={() => setMostrarForm(false)}>
-              <Text style={[s.botaoTxt, { color: C.verdeEscuro }]}>Cancelar</Text>
+              <Text style={[s.botaoTxt, { color: C.azul }]}>Cancelar</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[s.botao, { flex: 1 }]} onPress={salvar} disabled={salvando}>
               {salvando ? <ActivityIndicator color="#FFF" /> : <Text style={s.botaoTxt}>Salvar</Text>}
@@ -692,9 +710,12 @@ function AbaAgenda({ onSemPin }: { onSemPin: () => void }) {
           .sort()
           .map((d) => (
             <View key={d} style={s.cartao}>
-              <Text style={s.cartaoTitulo}>
-                {d === hoje ? 'Hoje' : d === somarDias(hoje, 1) ? 'Amanhã' : diaSemana(d)} · {ddmm(d)}
-              </Text>
+              <TituloCartao
+                icone={d === hoje ? 'calendar-today' : 'calendar-blank'}
+                cor={C.azul}
+                fundo={C.azulClaro}
+                titulo={`${d === hoje ? 'Hoje' : d === somarDias(hoje, 1) ? 'Amanhã' : diaSemana(d)} · ${ddmm(d)}`}
+              />
               {porDia[d].map((e) => (
                 <TouchableOpacity key={`${d}-${e.id}`} style={s.linhaLista} onPress={() => opcoes(e)}>
                   <Text style={s.hora}>{hora(e.hora) || '—'}</Text>
@@ -705,7 +726,7 @@ function AbaAgenda({ onSemPin }: { onSemPin: () => void }) {
                       {e.repetir !== 'nao' ? ` · ${REPETICOES.find((r) => r.id === e.repetir)?.nome}` : ''}
                     </Text>
                   </View>
-                  {e.concluido && <Feather name="check" size={16} color={C.verde} />}
+                  {e.concluido && <MaterialCommunityIcons name="check-circle" size={22} color={C.verdeEscuro} />}
                 </TouchableOpacity>
               ))}
             </View>
@@ -718,21 +739,23 @@ function AbaAgenda({ onSemPin }: { onSemPin: () => void }) {
 
 const s = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.fundo },
-  topo: { backgroundColor: C.fundo, paddingTop: 50, paddingHorizontal: 18, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.borda },
+  topo: { backgroundColor: C.topo, paddingTop: 50, paddingHorizontal: 18, paddingBottom: 18, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   topoLinha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   voltar: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 40 },
-  voltarTxt: { fontSize: 14, fontWeight: '700', color: C.verdeEscuro },
-  titulo: { fontSize: 26, fontWeight: '800', color: C.texto, marginTop: 4 },
+  voltarTxt: { fontSize: 14, fontWeight: '700', color: C.azul },
+  titulo: { fontSize: 28, fontWeight: '800', color: C.texto, marginTop: 4 },
   subtitulo: { fontSize: 13, color: C.suave, marginTop: 2 },
   abas: { flexDirection: 'row', gap: 6, marginTop: 14 },
-  aba: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 9, borderRadius: 12, backgroundColor: C.cartao, borderWidth: 1, borderColor: C.borda },
-  abaAtiva: { backgroundColor: C.verde, borderColor: C.verde },
-  abaTxt: { fontSize: 12.5, fontWeight: '700', color: C.suave },
-  abaTxtAtiva: { color: '#FFFFFF' },
+  aba: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 9, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
+  abaAtiva: { backgroundColor: '#FFFFFF' },
+  abaTxt: { fontSize: 12, fontWeight: '700', color: '#B9C3D3' },
+  abaTxtAtiva: { color: C.topo },
   conteudo: { padding: 16, gap: 12, paddingBottom: 48 },
-  cartao: { backgroundColor: C.cartao, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: C.borda, gap: 6 },
-  cartaoDestaque: { backgroundColor: '#FFFDF8' },
-  cartaoTitulo: { fontSize: 15, fontWeight: '800', color: C.texto, marginBottom: 2 },
+  cartao: { backgroundColor: C.cartao, borderRadius: 20, padding: 16, gap: 6, elevation: 2, shadowColor: '#0E1B2C', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  cartaoDestaque: { backgroundColor: '#FFFFFF' },
+  cartaoTitulo: { fontSize: 16.5, fontWeight: '800', color: C.texto },
+  tituloCartao: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6 },
+  iconeGrande: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   rotulo: { fontSize: 13, fontWeight: '600', color: C.suave },
   rotuloPequeno: { fontSize: 12, fontWeight: '700', color: C.suave, marginTop: 6 },
   valorGrande: { fontSize: 34, fontWeight: '800', color: C.texto },
@@ -742,33 +765,33 @@ const s = StyleSheet.create({
   riscado: { textDecorationLine: 'line-through', color: C.suave },
   divisor: { height: 1, backgroundColor: C.borda, marginVertical: 10 },
   linhaEntre: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  barra: { height: 10, borderRadius: 999, backgroundColor: '#F1ECE1', overflow: 'hidden', marginTop: 6 },
+  barra: { height: 10, borderRadius: 999, backgroundColor: '#EDF0F5', overflow: 'hidden', marginTop: 6 },
   barraCheia: { height: '100%', borderRadius: 999 },
-  aviso: { backgroundColor: C.verdeClaro, borderRadius: 12, padding: 10, marginTop: 6 },
-  avisoTxt: { fontSize: 13, color: C.verdeEscuro, fontWeight: '600' },
+  aviso: { backgroundColor: C.azulClaro, borderRadius: 14, padding: 12, marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  avisoTxt: { fontSize: 13, color: '#1B4FB8', fontWeight: '600' },
   secao: { fontSize: 16, fontWeight: '800', color: C.texto, marginTop: 6, marginLeft: 2 },
   vazio: { fontSize: 13, color: C.suave, textAlign: 'center', paddingVertical: 16 },
   rodapeNota: { fontSize: 11.5, color: C.suave, textAlign: 'center', marginTop: 4 },
-  campo: { backgroundColor: '#FFFDF8', borderWidth: 1, borderColor: C.borda, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: C.texto, marginTop: 8 },
+  campo: { backgroundColor: '#F7F9FC', borderWidth: 1, borderColor: C.borda, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: C.texto, marginTop: 8 },
   campoValor: { fontSize: 24, fontWeight: '800', textAlign: 'center' },
   campoPin: { fontSize: 22, textAlign: 'center', letterSpacing: 8, alignSelf: 'stretch' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  chip: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#F5F0E6', borderWidth: 1, borderColor: C.borda },
+  chip: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#F3F5F9', borderWidth: 1, borderColor: C.borda },
   chipAtivo: { backgroundColor: C.verde, borderColor: C.verde },
   chipTxt: { fontSize: 12.5, fontWeight: '600', color: C.texto },
   chipTxtAtivo: { color: '#FFFFFF' },
   botao: { backgroundColor: C.verde, borderRadius: 14, paddingVertical: 13, alignItems: 'center', justifyContent: 'center', marginTop: 10, minHeight: 48 },
-  botaoSecundario: { backgroundColor: C.verdeClaro },
+  botaoSecundario: { backgroundColor: C.azulClaro },
   botaoTxt: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
-  botaoPequeno: { backgroundColor: C.verdeClaro, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 14 },
+  botaoPequeno: { backgroundColor: C.verdeClaro, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 5 },
   botaoPequenoTxt: { color: C.verdeEscuro, fontWeight: '800', fontSize: 13 },
-  link: { color: C.verdeEscuro, fontWeight: '700', fontSize: 13 },
+  link: { color: C.azul, fontWeight: '700', fontSize: 13 },
   erro: { color: C.vermelho, fontSize: 13, fontWeight: '600', marginTop: 8, textAlign: 'center' },
   linhaLista: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
   linhaBorda: { borderTopWidth: 1, borderTopColor: C.borda },
   itemNome: { fontSize: 14, fontWeight: '700', color: C.texto },
   itemValor: { fontSize: 14, fontWeight: '800', color: C.texto },
-  hora: { width: 46, fontSize: 13, fontWeight: '800', color: C.verdeEscuro },
+  hora: { width: 46, fontSize: 13, fontWeight: '800', color: C.azul },
   pinCaixa: { flexGrow: 1, alignItems: 'center', padding: 24, paddingTop: 50, gap: 4 },
-  pinIcone: { width: 64, height: 64, borderRadius: 20, backgroundColor: C.verdeClaro, alignItems: 'center', justifyContent: 'center', marginTop: 30, marginBottom: 6 },
+  pinIcone: { width: 76, height: 76, borderRadius: 22, backgroundColor: C.azulClaro, alignItems: 'center', justifyContent: 'center', marginTop: 30, marginBottom: 6 },
 });

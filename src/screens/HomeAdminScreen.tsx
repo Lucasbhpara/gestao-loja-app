@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, Alert, BackHandler } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, radius, spacing } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { Validade, buscarTodasValidades } from '../data/validadeApi';
@@ -433,13 +433,13 @@ export default function HomeAdminScreen() {
           veMeuDia ? (
             <TouchableOpacity style={styles.meuDiaCard} onPress={() => setTela('meuDia')} activeOpacity={0.8}>
               <View style={styles.meuDiaIcone}>
-                <Feather name="sun" size={20} color="#3E8560" />
+                <MaterialCommunityIcons name="white-balance-sunny" size={26} color="#1F9D63" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.meuDiaTitulo}>Meu Dia</Text>
                 <Text style={styles.meuDiaDesc}>Economia, contas, agenda e cozinha · só você vê</Text>
               </View>
-              <Feather name="lock" size={16} color="#7A7468" />
+              <MaterialCommunityIcons name="lock-outline" size={20} color="#8A93A3" />
             </TouchableOpacity>
           ) : undefined
         }
@@ -609,13 +609,13 @@ export default function HomeAdminScreen() {
           {veMeuDia && (
             <TouchableOpacity style={[styles.meuDiaCard, { marginTop: spacing.md, marginBottom: spacing.md }]} onPress={() => setTela('meuDia')}>
               <View style={styles.meuDiaIcone}>
-                <Feather name="sun" size={20} color="#3E8560" />
+                <MaterialCommunityIcons name="white-balance-sunny" size={26} color="#1F9D63" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.meuDiaTitulo}>Meu Dia</Text>
                 <Text style={styles.meuDiaDesc}>Economia, contas, agenda e cozinha</Text>
               </View>
-              <Feather name="lock" size={16} color="#7A7468" />
+              <MaterialCommunityIcons name="lock-outline" size={20} color="#8A93A3" />
             </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.chatIACard} onPress={() => setTela('chatIA')}>
@@ -681,10 +681,10 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   chatIASeta: { fontSize: 20, color: colors.gray400 },
-  meuDiaCard: { backgroundColor: '#FBF7EF', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: '#EDE6D8' },
-  meuDiaIcone: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#E4F2EA', alignItems: 'center', justifyContent: 'center' },
-  meuDiaTitulo: { fontWeight: '800', fontSize: 14.5, color: '#2B2A26' },
-  meuDiaDesc: { fontSize: 12.5, color: '#7A7468', marginTop: 2 },
+  meuDiaCard: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, elevation: 3, shadowColor: '#0E1B2C', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
+  meuDiaIcone: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#E3F5EC', alignItems: 'center', justifyContent: 'center' },
+  meuDiaTitulo: { fontWeight: '800', fontSize: 15, color: '#0E1B2C' },
+  meuDiaDesc: { fontSize: 12.5, color: '#5B6577', marginTop: 2 },
   voltarUlva2: { position: 'absolute', top: 14, right: 16, zIndex: 2, backgroundColor: colors.navy900, borderRadius: radius.full, paddingVertical: 6, paddingHorizontal: 12 },
   voltarUlva2Texto: { color: colors.white, fontSize: 12, fontWeight: '700' },
 });
