@@ -806,12 +806,35 @@ export async function buscarTurnosDoDia(data: string): Promise<Map<string, Turno
   return new Map((linhas ?? []).map((l: any) => [String(l.colaborador_loja_id), l.turno as Turno]));
 }
 
+// Horário personalizado do dia (ex.: 09:00–19:00), por colaboradora.
+export async function buscarHorariosPessoaDia(data: string): Promise<Map<string, { entrada: string; saida: string }>> {
+  const { data: linhas, error } = await supabase.from('escala_turno_dia').select('colaborador_loja_id,entrada,saida').eq('data', data);
+  if (error) throw error;
+  const m = new Map<string, { entrada: string; saida: string }>();
+  (linhas ?? []).forEach((l: any) => {
+    if (l.entrada && l.saida) m.set(String(l.colaborador_loja_id), { entrada: String(l.entrada).slice(0, 5), saida: String(l.saida).slice(0, 5) });
+  });
+  return m;
+}
+
+// Grava um horário só para aquele dia. O turno (coluna do mapa) sai da
+// entrada: antes das 11:00 fica na manhã, depois na tarde.
+export async function definirHorarioDoDia(data: string, colaboradorLojaId: string, entrada: string, saida: string, autor: string): Promise<void> {
+  const ok = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  if (!ok(entrada) || !ok(saida)) throw new Error('Use o formato 09:00.');
+  const turno: Turno = entrada < '11:00' ? 'M' : 'T';
+  const r = await supabase
+    .from('escala_turno_dia')
+    .upsert({ data, colaborador_loja_id: colaboradorLojaId, turno, entrada, saida, registrado_por: autor });
+  if (r.error) throw r.error;
+}
+
 export async function definirTurnoDoDia(data: string, colaboradorLojaId: string, turno: Turno | null, autor: string): Promise<void> {
   if (!turno) {
     const r = await supabase.from('escala_turno_dia').delete().eq('data', data).eq('colaborador_loja_id', colaboradorLojaId);
     if (r.error) throw r.error;
     return;
   }
-  const r = await supabase.from('escala_turno_dia').upsert({ data, colaborador_loja_id: colaboradorLojaId, turno, registrado_por: autor });
+  const r = await supabase.from('escala_turno_dia').upsert({ data, colaborador_loja_id: colaboradorLojaId, turno, entrada: null, saida: null, registrado_por: autor });
   if (r.error) throw r.error;
 }
