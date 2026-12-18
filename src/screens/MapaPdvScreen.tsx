@@ -41,6 +41,8 @@ import {
   limparDistribuicao,
   buscarTurnosDoDia,
   definirTurnoDoDia,
+  definirHorarioDoDia,
+  buscarHorariosPessoaDia,
   hoje,
   somarDias,
   diaSemana,
@@ -110,6 +112,9 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
 
   // modal de falta/atestado
   const [ausAberto, setAusAberto] = useState(false);
+  // horário personalizado do dia (ex.: 09:00–19:00)
+  const [horPessoa, setHorPessoa] = useState<Map<string, { entrada: string; saida: string }>>(new Map());
+  const [horEdit, setHorEdit] = useState<{ id: string; nome: string; entrada: string; saida: string } | null>(null);
   const [ausPessoa, setAusPessoa] = useState<string | null>(null);
   const [ausTipo, setAusTipo] = useState<'falta' | 'atestado'>('falta');
   const [ausDias, setAusDias] = useState(1);
@@ -129,7 +134,8 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
 
   const carregarDia = useCallback(async (m: ModuloEscala, d: string) => {
     const ids = m.vagas.map((v) => v.colaboradorLojaId).filter(Boolean) as string[];
-    const [r, t, s] = await Promise.all([buscarRegistros(ids, d, d), buscarTurnosDoDia(d), buscarDistribuicao(d)]);
+    const [r, t, s, h] = await Promise.all([buscarRegistros(ids, d, d), buscarTurnosDoDia(d), buscarDistribuicao(d), buscarHorariosPessoaDia(d).catch(() => new Map())]);
+    setHorPessoa(h);
     setRegistros(r);
     setTurnos(t);
     setSalva(s);
@@ -213,6 +219,11 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
       });
   }, [mod, ausentes, nomes, turnos, letraGrupo]);
   const empacotando = useMemo(() => [...empacotandoNoDia(pessoas, lanes), ...naoContaNoDia], [pessoas, lanes, naoContaNoDia]);
+  const hTxt = (id: string | null) => {
+    const h = id ? horPessoa.get(id) : null;
+    return h ? ` · ${h.entrada}–${h.saida}` : '';
+  };
+  const nmH = (id: string | null) => (id ? nm(id) + hTxt(id) : '');
   const nm = (id: string | null) => (id ? nomeCurto(nomes.get(id) ?? pessoas.find((p) => p.id === id)?.nome ?? '?') : '');
   const enc = (t: Turno) => pessoas.filter((p) => p.funcao === 'encarregada' && p.turno === t).map((p) => nomeCurto(p.nome));
   const ops = (t: Turno) => pessoas.filter((p) => p.funcao === 'operadora' && p.turno === t);
@@ -275,6 +286,34 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
     } catch (e: any) {
       Alert.alert('Não consegui salvar', e?.message ?? 'Tente de novo.');
     }
+  }
+
+  async function salvarHorario() {
+    if (!horEdit) return;
+    try {
+      await definirHorarioDoDia(data, horEdit.id, horEdit.entrada, horEdit.saida, autor);
+      await limparDistribuicao(data);
+      setHorEdit(null);
+      if (mod) await carregarDia(mod, data);
+    } catch (e: any) {
+      Alert.alert('Não consegui salvar', e?.message ?? 'Tente de novo.');
+    }
+  }
+
+  async function voltarHorarioNormal(id: string) {
+    try {
+      await definirTurnoDoDia(data, id, null, autor);
+      await limparDistribuicao(data);
+      setHorEdit(null);
+      if (mod) await carregarDia(mod, data);
+    } catch (e: any) {
+      Alert.alert('Não consegui salvar', e?.message ?? 'Tente de novo.');
+    }
+  }
+
+  function mascaraHora(v: string) {
+    const d = v.replace(/\D/g, '').slice(0, 4);
+    return d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d;
   }
 
   async function desfazerDia() {
@@ -341,12 +380,12 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
             n: p.numero,
             tag: p.tipo === 'preferencial' ? 'PREFERENCIAL' : p.tipo === '15volumes' ? 'ATÉ 15 VOL.' : '',
             obrigatorio: obrigatorios.includes(p.numero),
-            manha: nm(lanes[p.numero]?.m ?? null),
-            tarde: nm(lanes[p.numero]?.t ?? null),
+            manha: nmH(lanes[p.numero]?.m ?? null),
+            tarde: nmH(lanes[p.numero]?.t ?? null),
             quebrado: ch ? `Em manutenção${ch.chamado ? ' · chamado ' + ch.chamado : ''}` : null,
           };
         }),
-      empacotando: empacotando.map((p) => nomeCurto(p.nome)).join(', '),
+      empacotando: empacotando.map((p) => nomeCurto(p.nome) + hTxt(p.id)).join(', '),
       rodape: `PDV ${obrigatorios.join(' e ')} sempre abertos · ULVA · by Lucas Alberto`,
     };
     if (rodandoNaWeb) {
@@ -457,14 +496,14 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
         <View style={[styles.turnoLinha, { backgroundColor: SOL }]}>
           <Text style={styles.turnoRotulo}>Manhã</Text>
           <Text style={l.m ? styles.turnoNome : styles.pdvVazio} numberOfLines={2}>
-            {l.m ? nm(l.m) : '—'}
+            {l.m ? nmH(l.m) : '—'}
           </Text>
         </View>
         <View style={[styles.turnoLinha, { backgroundColor: LUA }]}>
           <Text style={styles.turnoRotulo}>Tarde</Text>
           <View style={{ flex: 1 }}>
             <Text style={l.t ? styles.turnoNome : styles.pdvVazio} numberOfLines={2}>
-              {l.t ? nm(l.t) : '—'}
+              {l.t ? nmH(l.t) : '—'}
             </Text>
             {l.m && l.t ? <Text style={styles.pdvPapel}>cobre almoço e assume às 17:20</Text> : null}
           </View>
@@ -621,6 +660,29 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
                     </View>
                   ))}
 
+                <Text style={[styles.secao, { marginTop: spacing.lg }]}>Horário do dia</Text>
+                <Text style={styles.nota}>Muda o horário de uma colaboradora só neste dia (ex.: 09:00 às 19:00). Aparece ao lado do nome no mapa e na imagem.</Text>
+                {pessoas
+                  .filter((p) => p.funcao !== 'embaladora')
+                  .sort((a, b) => a.nome.localeCompare(b.nome))
+                  .map((p) => {
+                    const h = horPessoa.get(p.id);
+                    return (
+                      <View key={p.id} style={styles.linhaPessoa}>
+                        <Text style={styles.cardTexto}>
+                          {nomeCurto(p.nome)}
+                          {h ? ` · ${h.entrada}–${h.saida}` : p.turno === 'M' ? ' · manhã' : ' · tarde'}
+                        </Text>
+                        <TouchableOpacity
+                          style={[styles.btnPeq, !!h && styles.btnPeqAtivo]}
+                          onPress={() => setHorEdit({ id: p.id, nome: nomeCurto(p.nome), entrada: h?.entrada ?? '', saida: h?.saida ?? '' })}
+                        >
+                          <Text style={[styles.btnPeqTexto, !!h && { color: colors.white }]}>{h ? 'Alterar' : 'Horário'}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    );
+                  })}
+
                 <Text style={[styles.secao, { marginTop: spacing.lg }]}>Trocas do dia</Text>
                 <TouchableOpacity style={styles.btnSec} onPress={desfazerDia} disabled={!manual}>
                   <Feather name="rotate-ccw" size={16} color={manual ? colors.navy700 : colors.gray400} />
@@ -631,6 +693,41 @@ export default function MapaPdvScreen({ onVoltar }: { onVoltar: () => void }) {
           </>
         )}
       </ScrollView>
+
+      {/* Horário do dia de uma colaboradora */}
+      <Modal visible={!!horEdit} transparent animationType="slide" onRequestClose={() => setHorEdit(null)}>
+        <AreaTeclado>
+          <View style={styles.modalFundo}>
+            <View style={styles.modal}>
+              <Text style={styles.secao}>Horário de {horEdit?.nome} em {ddmm(data)}</Text>
+              <Text style={styles.nota}>Digite só os números (ex.: 0900). Entrada antes das 11:00 fica na coluna da manhã; depois, na da tarde.</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.nota}>Entrada</Text>
+                  <TextInput style={styles.input} value={horEdit?.entrada ?? ''} keyboardType="number-pad" maxLength={5} placeholder="09:00" placeholderTextColor={colors.gray400}
+                    onChangeText={(v) => setHorEdit((x) => (x ? { ...x, entrada: mascaraHora(v) } : x))} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.nota}>Saída</Text>
+                  <TextInput style={styles.input} value={horEdit?.saida ?? ''} keyboardType="number-pad" maxLength={5} placeholder="19:00" placeholderTextColor={colors.gray400}
+                    onChangeText={(v) => setHorEdit((x) => (x ? { ...x, saida: mascaraHora(v) } : x))} />
+                </View>
+              </View>
+              <TouchableOpacity style={[styles.btnPri, { marginTop: 12 }]} onPress={salvarHorario}>
+                <Text style={styles.btnPriTexto}>Salvar horário do dia</Text>
+              </TouchableOpacity>
+              {horEdit && horPessoa.has(horEdit.id) ? (
+                <TouchableOpacity style={[styles.btnSec, { marginTop: 8 }]} onPress={() => horEdit && voltarHorarioNormal(horEdit.id)}>
+                  <Text style={styles.btnSecTexto}>Voltar ao horário normal da escala</Text>
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity style={[styles.btnSec, { marginTop: 8 }]} onPress={() => setHorEdit(null)}>
+                <Text style={styles.btnSecTexto}>Cancelar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </AreaTeclado>
+      </Modal>
 
       {/* PDV: trocar operadora / defeito */}
       <Modal visible={pdvAberto != null} transparent animationType="slide" onRequestClose={() => setPdvAberto(null)}>
